@@ -1,4 +1,4 @@
-# Martwe pole (`szs_blindspot`)
+# Blind Spot (`szs_blindspot`)
 
 A blind-spot view on the instrument cluster for iDrive 7 (MGU), written for the X5 xDrive45e (G05). Switch the turn
 signal on, and the side camera of that side takes the place of the map on the cluster, much like the blind-spot view in a
@@ -7,7 +7,7 @@ Kia.
 > **One car so far.** In a G05 (X5 xDrive45e) both side cameras show on the cluster, with the signal in D and from the app's
 > page, seen standing still ([Status](#status)). The first time, try it standing still, with the two buttons on the page.
 
-![The app's page while the left camera shows](docs/2-lewa.png)
+![The app's page while the left camera shows](docs/2-left.png)
 
 *The pictures here are drawn on a computer: the road, the cars and the values in them are made up.*
 
@@ -15,8 +15,8 @@ Kia.
 
 - **Only in D** (S and the manual gears count as D), standing at a light too. In P, N and R a signal shows nothing. If it is
   already on when you select D, the picture comes at once.
-- **Signal on:** the left or the right camera covers the map. Signalling to
-  the other side changes the picture over at once.
+- **Signal on:** the left or the right camera covers the map. Signalling to the other side changes the picture over at
+  once.
 - **A tap or all the way:** a short tap of the stalk (three flashes) shows the picture while it flashes. With the stalk
   pushed all the way the picture stays for as long as the signal is on, without a break.
 - **Signal off:** the picture stays for 2 more seconds (0 to 5 in Settings), then the map is back.
@@ -25,12 +25,11 @@ Kia.
   soft edges and round corners. BMW's speed, range and drive mode lie over its two sides as they do over the map, and the
   cluster fades the picture there the way it fades the map. What comes from behind comes into view at one of these sides:
   under the range and the drive mode on the left camera, under the speed on the right one.
-- **Which part of the camera's picture:** zoom and position on the app's page (*Kadr*), the same for both sides. The frame
+- **Which part of the camera's picture:** zoom and position on the app's page (*Frame*), the same for both sides. The frame
   on the page shows what goes to the cluster.
-- **Test:** *Lewa kamera* and *Prawa kamera* on the app's page show each side for 20 seconds, standing still only.
-- **No picture** with the hazard lights on, or below the lowest speed chosen in
-  Settings (none by default). That speed counts when the signal goes on: braking for the turn does not take the picture
-  away.
+- **Test:** *Left camera* and *Right camera* on the app's page show each side for 20 seconds, standing still only.
+- **No picture** with the hazard lights on, or below the lowest speed chosen in Settings (none by default). That speed
+  counts when the signal goes on: braking for the turn does not take the picture away.
 
 While the picture is there, the map and its route are hidden, also just before a turn. Waze on Cluster's card with the
 next turn lies above the picture and stays. To keep the map in town, choose a lowest speed in Settings, for example
@@ -39,7 +38,7 @@ next turn lies above the picture and stays. To keep the map in town, choose a lo
 The app's page also says what works: the turn signal, the camera, the video and the cluster, each with the reason when
 it does not.
 
-![The app's page when the car gives no side picture](docs/4-brak.png)
+![The app's page when the car gives no side picture](docs/4-no-picture.png)
 
 **It is only an aid.** A camera can be dirty, late or switched off by the car. Look in the mirrors and over your
 shoulder as always.
@@ -55,14 +54,14 @@ shoulder as always.
 
 ## Installing
 
-1. In the Store: *Settings* → *Add source* → `SzymonStach19/szs-blindspot`, then install **Martwe pole**. The video program
-   (*Obraz z bocznych kamer*) comes with it.
+1. In the Store: *Settings* → *Add source* → `SzymonStach19/szs-blindspot`, then install **Blind Spot**. The video program
+   (*Side camera video*) comes with it.
 2. Restart the head unit once.
-3. Parked, with the car on, open **Martwe pole** and press *Lewa kamera*, then *Prawa kamera*. The four lines at
+3. Parked, with the car on, open **Blind Spot** and press *Left camera*, then *Right camera*. The four lines at
    the right say how far it got.
 
-If an app of yours has crashed, remove it through the Store instead of installing it again. Removing **Martwe pole** and
-**Obraz z bocznych kamer** leaves nothing of them running, and the camera unit as it was.
+If an app of yours has crashed, remove it through the Store instead of installing it again. Removing **Blind Spot** and
+**Side camera video** leaves nothing of them running, and the camera unit as it was.
 
 ## How it works
 
@@ -105,7 +104,7 @@ What it keeps to:
 
 - whether the camera unit gives a side camera while driving as it does standing still;
 - how long it takes from the signal to the picture. A unit that was off needs up to about 10 seconds to start. For that
-  there is the setting *Gotowe przez całą jazdę*, which keeps both side cameras on for the whole drive;
+  there is the setting *Ready for the whole drive*, which keeps both side cameras on for the whole drive;
 - how well BMW's numbers can be read over a bright picture. In a mockup of a sunny day the speed, the gear and the range
   stay clear, the small grey words and units do not;
 - how smooth the picture is, and other apps on the cluster beside it: they share one line to the cluster, and a picture in

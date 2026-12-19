@@ -2,7 +2,7 @@
 # Copyright (C) 2026 SzymonStach19
 # The user, the groups and the order after the media bus are those waze-on-cluster.service found to be needed.
 [Unit]
-Description=szs-sidecam: a side camera's picture on the cluster's map while the Martwe pole app asks for it
+Description=szs-sidecam: a side camera's picture on the cluster's map while the Blind Spot app asks for it
 RequiresMountsFor=/var/opt
 Requires=szs-sidecam.socket
 # It draws through the shared cluster renderer, whose own socket starts it.

@@ -1,10 +1,10 @@
 {
   "id": "szs-sidecam",
   "kind": "tool",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "license": "GPL-3.0-or-later",
-  "title": "Obraz z bocznych kamer",
-  "description": "Część aplikacji Martwe pole działająca w tle: bierze obraz bocznej kamery i rysuje go na mapie zegarów, dopóki aplikacja o to prosi. Włącza się razem z aplikacją.",
+  "title": "Side camera video",
+  "description": "The part of Blind Spot that runs in the background: it takes the side camera's video and draws it on the cluster's map while the app asks for it. It starts together with the app.",
   "optional": true,
   "uninstallable": true,
   "mguHmi": ["ID7"],

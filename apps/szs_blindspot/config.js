@@ -1,5 +1,5 @@
 'use strict';
-/** Martwe pole (szs_blindspot) - the numbers. Node 8. */
+/** Blind Spot (szs_blindspot) - the numbers. Node 8. */
 module.exports = {
     // the cluster's map area (cluster-render's `map` target). The picture takes all of it, as the maps of Google, Waze and
     // Apple do there, and BMW's numbers lie over its two sides: the speed on the left, the range and the drive mode on the right.
@@ -19,7 +19,7 @@ module.exports = {
     attachRetryMs: 10000,
     stateEveryMs: 2000,         // the camera unit's state read this often while a side is wanted (it does not always notify)
 
-    testMs: 20000,              // "Lewa" / "Prawa" on the app's page: shown this long ...
+    testMs: 20000,              // "Left camera" / "Right camera" on the app's page: shown this long ...
     testMaxKmh: 5,              // ... and only standing still
 
     // the video program (link.js, native/szs-sidecam)

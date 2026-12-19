@@ -168,23 +168,24 @@ function cluster(cv, x, y, w, h, m) {
     text(cv, speed === null ? '-' : Math.round(speed), X(588), Y(382), 44, C.text, 'right', 'bold');
     text(cv, 'km/h', X(602), Y(338), 16, C.sub);
     text(cv, m.stage || '-', X(1466), Y(392), 44, C.text, 'center', 'bold');
-    text(cv, 'bieg', X(1212), Y(348), 16, C.sub);
+    text(cv, 'gear', X(1212), Y(348), 16, C.sub);
 }
-const SIDE = { left: 'Lewa', right: 'Prawa' };
+const SIDE = { left: 'Left', right: 'Right' };
 function testButton(cv, x, y, w, h, side, m, can) {
     const on = m.now.test && m.now.side === side;
     cv.roundRect(x, y, w, h, 18, on ? alpha(C.turn, 0.2) : C.raised);
     if (on) cv.strokeRoundRect(x, y, w, h, 18, 2.5, C.turn);
     const s = 40, tx = side === 'left' ? x + 24 + s + 20 : x + w - 24 - s - 20, to = side;
     arrow(cv, side === 'left' ? x + 24 : x + w - 24 - s, y + (h - s) / 2, s, side, can ? (on ? C.turn : C.text) : C.dim);
-    text(cv, SIDE[side] + ' kamera', tx, y + h / 2 - 3, 22, can ? C.text : C.dim, to, 'bold');
-    text(cv, on ? 'Dotknij, żeby wyłączyć' : can ? 'Pokaż na zegarach' : m.program ? 'Tylko na postoju' : 'Brak programu wideo', tx, y + h / 2 + 23, 16, C.sub, to);
+    text(cv, SIDE[side] + ' camera', tx, y + h / 2 - 3, 22, can ? C.text : C.dim, to, 'bold');
+    text(cv, on ? 'Tap to switch off' : can ? 'Show on the cluster' : m.program ? 'Standing still only' : 'No video program', tx, y + h / 2 + 23, 16, C.sub, to);
     if (can && cv.target) cv.target(x, y, w, h, () => m.act.test(side), 'test:' + side, 18);
 }
 
 /* ---------- the cut and what works, right ---------- */
 // [the value (view.js), its name, what is on its two buttons]
-const STEPS = [['zoom', 'Przybliżenie', 'minus', 'plus'], ['across', 'W bok', 'left', 'right'], ['down', 'W pionie', 'up', 'down']];
+const STEPS = [['zoom', 'Zoom', 'minus', 'plus'], ['across', 'Sideways', 'left', 'right'], ['down', 'Up and down', 'up', 'down']];
+const SIGNS = ['minus', 'plus', 'left', 'right', 'up', 'down'];
 /** Drawn: the kit's font has no minus of the plus's width, and no triangles. */
 function sign(cv, what, x, y, c) {
     if (what === 'minus' || what === 'plus') {
@@ -199,38 +200,38 @@ function sign(cv, what, x, y, c) {
 function button(cv, x, y, w, h, what, key, run, off, end) {
     cv.roundRect(x, y, w, h, 14, C.raised);
     const c = off || end ? C.dim : C.text;
-    if (what.length > 5) text(cv, what, x + w / 2, y + h / 2 + 7, 20, c, 'center', 'bold'); else sign(cv, what, x + w / 2, y + h / 2, c);
+    if (SIGNS.indexOf(what) >= 0) sign(cv, what, x + w / 2, y + h / 2, c); else text(cv, what, x + w / 2, y + h / 2 + 7, 20, c, 'center', 'bold');
     if (!off && cv.target) cv.target(x, y, w, h, run, key, 14);
 }
 const TEXTS = {
-    cam: { idle: ['czeka na jazdę na D', 'dim'], ready: ['gotowa', 'ok'], kept: ['gotowa', 'ok'], starting: ['uruchamia się', 'warn'], asking: ['włącza się', 'warn'],
-        on: ['działa', 'ok'], parking: ['zajęta: widok parkowania BMW', 'warn'], crash: ['zajęta: nagranie BMW', 'warn'], other: ['zajęta, może przez Turn View', 'warn'],
-        refused: ['auto nie dało obrazu z boku', 'bad'], none: ['brak usługi kamer w aucie', 'bad'] },
+    cam: { idle: ['waiting for D', 'dim'], ready: ['ready', 'ok'], kept: ['ready', 'ok'], starting: ['starting up', 'warn'], asking: ['switching on', 'warn'],
+        on: ['on', 'ok'], parking: ['busy: BMW\'s parking view', 'warn'], crash: ['busy: a BMW recording', 'warn'], other: ['busy, perhaps Turn View', 'warn'],
+        refused: ['the car gave no side picture', 'bad'], none: ['no camera service in the car', 'bad'] },
     // what the video program says is wrong (its state's `fault`): the line it belongs to, and the words
-    fault: { stream: [2, 'nie ma dostępu do kamer w sieci auta'], decoder: [2, 'dekoder obrazu nie działa'],
-        renderer: [3, 'usługa zegarów nie odpowiada'], refused: [3, 'zegary nie przyjęły obrazu'], held: [3, 'wstrzymane do następnej jazdy'] },
+    fault: { stream: [2, 'no way to the cameras\' network'], decoder: [2, 'the video decoder does not work'],
+        renderer: [3, 'the cluster service does not answer'], refused: [3, 'the cluster refused the picture'], held: [3, 'held until the next drive'] },
     // whose picture comes while another side is waited for
-    seen: { front: 'przedniej kamery', rear: 'tylnej kamery', left: 'lewej kamery', right: 'prawej kamery', two: 'dwóch kamer naraz', none: 'nieznanej kamery' },
+    seen: { front: 'the front camera', rear: 'the rear camera', left: 'the left camera', right: 'the right camera', two: 'two cameras at once', none: 'an unknown camera' },
 };
 /** The picture while a side is wanted: [text, colour]. */
 function video(m, st) {
-    if (st.shown) return [(st.size ? String(st.size).replace('x', ' × ') : 'jest') + (st.fps ? ', ' + Math.round(st.fps) + ' kl./s' : ''), 'ok'];
-    if (st.packets === 0) return ['kamery jeszcze nic nie wysłały', 'warn'];
-    if (st.camera && st.camera !== m.now.side && TEXTS.seen[st.camera]) return ['na razie idzie obraz ' + TEXTS.seen[st.camera], 'warn'];
-    return ['czeka na pełną klatkę', 'warn'];
+    if (st.shown) return [(st.size ? String(st.size).replace('x', ' × ') : 'jest') + (st.fps ? ', ' + Math.round(st.fps) + ' fps' : ''), 'ok'];
+    if (st.packets === 0) return ['nothing from the cameras yet', 'warn'];
+    if (st.camera && st.camera !== m.now.side && TEXTS.seen[st.camera]) return ['still the picture of ' + TEXTS.seen[st.camera], 'warn'];
+    return ['waiting for a whole picture', 'warn'];
 }
 /** The four lines: [label, text, colour]. */
 function works(m) {
     const out = [], cam = m.cam || {}, st = m.state || {};
-    const turn = { left: 'w lewo', right: 'w prawo', both: 'światła awaryjne' }[m.turn];
-    out.push(['Kierunkowskaz', turn || (m.turnSeen ? 'wyłączony' : 'auto jeszcze nic nie wysłało'), turn ? 'ok' : m.turnSeen ? 'ok' : 'dim']);
+    const turn = { left: 'left', right: 'right', both: 'hazard lights' }[m.turn];
+    out.push(['Turn signal', turn || (m.turnSeen ? 'off' : 'nothing from the car yet'), turn ? 'ok' : m.turnSeen ? 'ok' : 'dim']);
     // without the video program the camera is not asked for (main.js)
-    const c = !m.program && cam.phase === 'idle' ? ['czeka na program wideo', 'dim'] : TEXTS.cam[cam.phase] || ['-', 'dim'];
-    out.push(['Kamera', c[0] + (cam.phase === 'on' && typeof cam.tookMs === 'number' ? ' (po ' + (cam.tookMs / 1000).toFixed(1).replace('.', ',') + ' s)' : ''), c[1]]);
-    out.push(['Obraz'].concat(!m.program ? ['brak programu wideo w aucie', 'bad'] : m.now.side ? video(m, st) : ['gotowy', 'ok']));
-    out.push(['Zegary'].concat(!m.program ? ['-', 'dim'] : st.map === 'shown' ? ['obraz na zegarach', 'ok'] : st.map === 'blocked' ? ['ustaw środek zegarów na mapę', 'warn']
-        : st.map === 'waiting' ? ['przyjmują obraz', 'warn'] : m.now.side ? ['czekają na obraz', 'warn']
-            : m.stage === 'D' ? ['czekają na kierunkowskaz', 'dim'] : [m.stage ? 'obraz tylko w jeździe na D' : 'auto jeszcze nie podało biegu', 'dim']));
+    const c = !m.program && cam.phase === 'idle' ? ['waiting for the video program', 'dim'] : TEXTS.cam[cam.phase] || ['-', 'dim'];
+    out.push(['Camera', c[0] + (cam.phase === 'on' && typeof cam.tookMs === 'number' ? ' (after ' + (cam.tookMs / 1000).toFixed(1) + ' s)' : ''), c[1]]);
+    out.push(['Picture'].concat(!m.program ? ['no video program in the car', 'bad'] : m.now.side ? video(m, st) : ['ready', 'ok']));
+    out.push(['Cluster'].concat(!m.program ? ['-', 'dim'] : st.map === 'shown' ? ['showing the picture', 'ok'] : st.map === 'blocked' ? ['set the middle of the cluster to the map', 'warn']
+        : st.map === 'waiting' ? ['taking the picture', 'warn'] : m.now.side ? ['waiting for the picture', 'warn']
+            : m.stage === 'D' ? ['waiting for the turn signal', 'dim'] : [m.stage ? 'shows only in D' : 'no gear from the car yet', 'dim']));
     const f = TEXTS.fault[st.fault];
     if (f && m.program) out[f[0]] = [out[f[0]][0], f[1], 'bad'];
     return out;
@@ -251,11 +252,11 @@ function cut(cv, x, y, w, m) {
     shade(r.x, s.y, r.x + r.w, r.y); shade(r.x, r.y + r.h, r.x + r.w, s.y + s.h);
     cv.strokeRoundRect(s.x - 10, s.y - 10, s.w + 20, s.h + 20, 22, 10, C.card);
     cv.strokeRoundRect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, 12, 3, C.turn);
-    end(cv, 'TYŁ', s.x + 10, s.y + s.h - 9, false); end(cv, 'PRZÓD', s.x + s.w - 10, s.y + s.h - 9, true);
+    end(cv, 'REAR', s.x + 10, s.y + s.h - 9, false); end(cv, 'FRONT', s.x + s.w - 10, s.y + s.h - 9, true);
     const tx = s.x + s.w + 22;
-    text(cv, 'Kadr', tx, y + 44, 24, C.text, 'left', 'bold');
-    text(cv, 'Ramka to obraz na zegarach', tx, y + 72, 17, C.sub);
-    button(cv, tx, y + 24 + 126 - 46, 140, 46, 'Od nowa', 'reset', m.act.reset, m.view.zoom === RANGE.zoom.def && m.view.across === RANGE.across.def && m.view.down === RANGE.down.def);
+    text(cv, 'Frame', tx, y + 44, 24, C.text, 'left', 'bold');
+    text(cv, 'What the cluster shows', tx, y + 72, 17, C.sub);
+    button(cv, tx, y + 24 + 126 - 46, 140, 46, 'Reset', 'reset', m.act.reset, m.view.zoom === RANGE.zoom.def && m.view.across === RANGE.across.def && m.view.down === RANGE.down.def);
     const cw = (w - 56 - 2 * 22) / 3, bw = (cw - 10) / 2;
     STEPS.forEach((q, i) => {
         const cx = x + 28 + i * (cw + 22), v = m.view[q[0]], off = q[0] === 'down' && m.view.zoom === 100;
@@ -275,7 +276,7 @@ function status(cv, x, y, w, m) {
     });
 }
 
-const BADGE = { left: 'LEWA', right: 'PRAWA' };
+const BADGE = { left: 'LEFT', right: 'RIGHT' };
 function draw(cv, theme, m) {
     cv.fillRect(0, 0, W, 520, C.bg);
     const lw = 872, rx = M + lw + GAP, rw = W - M - rx, y0 = TOP, th = 88, ch = H - 48 - 16 - th, ty = y0 + 24 + ch + 16, tw = (lw - 48 - GAP) / 2;
@@ -287,8 +288,8 @@ function draw(cv, theme, m) {
     card(cv, rx, y0, rw, H);
     cut(cv, rx, y0, rw, m);
     status(cv, rx, y0 + 270, rw, m);
-    const b = !m.active ? { text: 'WYŁĄCZONE', color: C.warn } : m.now.side ? { text: BADGE[m.now.side], color: C.turn } : null;
-    G.frame(cv, Object.assign({}, theme, { bg: C.bg, sel: C.sel, selText: C.text, dim: C.sub }), ['MARTWE POLE'], 0, [b]);
+    const b = !m.active ? { text: 'OFF', color: C.warn } : m.now.side ? { text: BADGE[m.now.side], color: C.turn } : null;
+    G.frame(cv, Object.assign({}, theme, { bg: C.bg, sel: C.sel, selText: C.text, dim: C.sub }), ['BLIND SPOT'], 0, [b]);
 }
 
 module.exports = { draw, works, BG: C.bg, TEXTS, COLORS: C };

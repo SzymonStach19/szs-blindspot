@@ -10,10 +10,10 @@ const act = new Proxy({}, { get: () => () => {} });
 const base = { act, cfg, now: { side: null, why: 'idle', test: false }, turn: null, turnSeen: true, speed: 0, stage: 'P', active: true, program: true,
     cam: { phase: 'ready' }, state: { map: 'hidden' }, view: { zoom: 100, across: 0, down: 50 }, mirror: true };
 const shots = [
-    ['1-gotowe', {}],
-    ['2-lewa', { now: { side: 'left', why: 'turn', test: false }, turn: 'left', speed: 92, stage: 'D', cam: { phase: 'on', tookMs: 640 }, state: { shown: true, size: '1280x480', fps: 30, map: 'shown' }, }],
-    ['3-prawa-test', { now: { side: 'right', why: 'test', test: true }, cam: { phase: 'on', tookMs: 410 }, state: { shown: true, size: '1280x480', fps: 30, map: 'shown' } }],
-    ['4-brak', { now: { side: 'left', why: 'test', test: true }, cam: { phase: 'refused' }, state: { shown: false, packets: 0, map: 'hidden' } }],
+    ['1-ready', {}],
+    ['2-left', { now: { side: 'left', why: 'turn', test: false }, turn: 'left', speed: 92, stage: 'D', cam: { phase: 'on', tookMs: 640 }, state: { shown: true, size: '1280x480', fps: 30, map: 'shown' }, }],
+    ['3-right-test', { now: { side: 'right', why: 'test', test: true }, cam: { phase: 'on', tookMs: 410 }, state: { shown: true, size: '1280x480', fps: 30, map: 'shown' } }],
+    ['4-no-picture', { now: { side: 'left', why: 'test', test: true }, cam: { phase: 'refused' }, state: { shown: false, packets: 0, map: 'hidden' } }],
 ];
 shots.forEach((s) => {
     const cv = new Canvas(1600, 520);

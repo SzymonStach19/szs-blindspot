@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 SzymonStach19
 [Unit]
-Description=szs-sidecam socket: what the Martwe pole app asks
+Description=szs-sidecam socket: what the Blind Spot app asks
 
 [Socket]
 # The app's first connection starts szs-sidecam.service. systemd makes the directory at each boot.

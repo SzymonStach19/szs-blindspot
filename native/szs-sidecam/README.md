@@ -1,6 +1,6 @@
 # szs-sidecam
 
-The video program behind [Martwe pole](../../README.md): it takes the camera unit's stream, finds the pictures of the
+The video program behind [Blind Spot](../../README.md): it takes the camera unit's stream, finds the pictures of the
 side the app asks for, cuts and turns them over like a mirror, and lays them over the cluster's map.
 
 It is written and tested on a computer. **It has not run in a car yet.** The last section but one says
@@ -135,17 +135,17 @@ journalctl -u szs-sidecam -f
 
 It prints the state for five seconds: what comes over the bus, from which camera, and what is wrong.
 
-The tag's layout was read from a released program, not from a recording of this car. So the first thing to do there,
-standing still, is a short sample of the stream. The camera unit sends only what it is asked for, so first press *Lewa
-kamera* on the app's page, and then, within the 20 seconds that test lasts:
+The tag's layout was read from a released program and then found the same in recordings of one G05. On another car, first
+take a short sample of the stream, standing still. The camera unit sends only what it is asked for, so first press *Left
+camera* on the app's page, and then, within the 20 seconds that test lasts:
 
 ```bash
 /var/opt/szs-sidecam/current/szs-sidecam ask '{"op":"sample","secs":10}' 12
 ```
 
 It goes to `/run/szs-sidecam/stream.h264` (32 MB at most, gone with the next start of the head unit). The next sample
-replaces it, so copy it away first. Then the same with *Prawa kamera*, and once more with the setting *Gotowe przez całą
-jazdę*, which asks for both cameras in one stream.
+replaces it, so copy it away first. Then the same with *Right camera*, and once more with the setting *Ready for the whole
+drive (quicker)*, which asks for both cameras in one stream.
 
 The samples tell whether the tag is right, whether every fresh start of the stream brings its parameter sets, and how often
 there is one. That is how long the picture is gone after a loss; a stream that never starts afresh would show nothing.

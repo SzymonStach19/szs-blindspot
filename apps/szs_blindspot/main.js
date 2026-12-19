@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Martwe pole (szs_blindspot) - with the turn signal on, the side camera of that side on the instrument cluster, in the
+ * Blind Spot (szs_blindspot) - with the turn signal on, the side camera of that side on the instrument cluster, in the
  * place of the map, like a blind-spot view monitor.
  *
  *   turn.js      the turn signal (body controller)
@@ -123,7 +123,7 @@ mgu.run({
             process.on('exit', () => { try { link.close(); } catch (e) { /* exiting */ } });
 
             changed();
-            log.info('started: Martwe pole ' + ((ctx.spec && ctx.spec.version) || '?') + (get('active') === false ? ', switched off' : ''));
+            log.info('started: Blind Spot ' + ((ctx.spec && ctx.spec.version) || '?') + (get('active') === false ? ', switched off' : ''));
         } catch (e) {
             log.error('start: ' + (e && e.stack || e));
         }

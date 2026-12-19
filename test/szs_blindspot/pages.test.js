@@ -126,30 +126,30 @@ module.exports = [
     }],
     ['what works, in words: each line has its reason', () => {
         const line = (m, i) => P.works(m)[i].join(' | ');
-        assert.strictEqual(line(model({ turn: 'left' }), 0), 'Kierunkowskaz | w lewo | ok');
-        assert.strictEqual(line(model({ turnSeen: false }), 0), 'Kierunkowskaz | auto jeszcze nic nie wysłało | dim');
-        assert.strictEqual(line(model({ cam: { phase: 'on', tookMs: 640 } }), 1), 'Kamera | działa (po 0,6 s) | ok');
-        assert.strictEqual(line(model({ cam: { phase: 'parking' } }), 1), 'Kamera | zajęta: widok parkowania BMW | warn');
-        assert.strictEqual(line(model({ program: false }), 2), 'Obraz | brak programu wideo w aucie | bad');
-        assert.strictEqual(line(model({ program: false, cam: { phase: 'idle' } }), 1), 'Kamera | czeka na program wideo | dim');
-        assert.strictEqual(line(model({ program: false, cam: { phase: 'none' } }), 1), 'Kamera | brak usługi kamer w aucie | bad');
+        assert.strictEqual(line(model({ turn: 'left' }), 0), 'Turn signal | left | ok');
+        assert.strictEqual(line(model({ turnSeen: false }), 0), 'Turn signal | nothing from the car yet | dim');
+        assert.strictEqual(line(model({ cam: { phase: 'on', tookMs: 640 } }), 1), 'Camera | on (after 0.6 s) | ok');
+        assert.strictEqual(line(model({ cam: { phase: 'parking' } }), 1), 'Camera | busy: BMW\'s parking view | warn');
+        assert.strictEqual(line(model({ program: false }), 2), 'Picture | no video program in the car | bad');
+        assert.strictEqual(line(model({ program: false, cam: { phase: 'idle' } }), 1), 'Camera | waiting for the video program | dim');
+        assert.strictEqual(line(model({ program: false, cam: { phase: 'none' } }), 1), 'Camera | no camera service in the car | bad');
         const left = (state) => model({ now: { side: 'left' }, state });
-        assert.strictEqual(line(left({ shown: false, packets: 0, camera: 'none' }), 2), 'Obraz | kamery jeszcze nic nie wysłały | warn');
-        assert.strictEqual(line(left({ shown: false, packets: 90, camera: 'rear' }), 2), 'Obraz | na razie idzie obraz tylnej kamery | warn');
-        assert.strictEqual(line(left({ shown: false, packets: 90, camera: 'left' }), 2), 'Obraz | czeka na pełną klatkę | warn');
-        assert.strictEqual(line(left({ shown: true, packets: 90, camera: 'left', size: '1280x480', fps: 29.8 }), 2), 'Obraz | 1280 × 480, 30 kl./s | ok');
-        assert.strictEqual(line(model({ state: { map: 'blocked' } }), 3), 'Zegary | ustaw środek zegarów na mapę | warn');
-        assert.strictEqual(line(model({ stage: 'D' }), 3), 'Zegary | czekają na kierunkowskaz | dim');
-        ['P', 'N', 'R'].forEach((stage) => assert.strictEqual(line(model({ stage }), 3), 'Zegary | obraz tylko w jeździe na D | dim'));
-        assert.strictEqual(line(model({ stage: undefined }), 3), 'Zegary | auto jeszcze nie podało biegu | dim');
-        assert.strictEqual(line(left({ shown: false, map: 'hidden' }), 3), 'Zegary | czekają na obraz | warn');
-        assert.strictEqual(line(left({ shown: true, map: 'shown' }), 3), 'Zegary | obraz na zegarach | ok');
+        assert.strictEqual(line(left({ shown: false, packets: 0, camera: 'none' }), 2), 'Picture | nothing from the cameras yet | warn');
+        assert.strictEqual(line(left({ shown: false, packets: 90, camera: 'rear' }), 2), 'Picture | still the picture of the rear camera | warn');
+        assert.strictEqual(line(left({ shown: false, packets: 90, camera: 'left' }), 2), 'Picture | waiting for a whole picture | warn');
+        assert.strictEqual(line(left({ shown: true, packets: 90, camera: 'left', size: '1280x480', fps: 29.8 }), 2), 'Picture | 1280 × 480, 30 fps | ok');
+        assert.strictEqual(line(model({ state: { map: 'blocked' } }), 3), 'Cluster | set the middle of the cluster to the map | warn');
+        assert.strictEqual(line(model({ stage: 'D' }), 3), 'Cluster | waiting for the turn signal | dim');
+        ['P', 'N', 'R'].forEach((stage) => assert.strictEqual(line(model({ stage }), 3), 'Cluster | shows only in D | dim'));
+        assert.strictEqual(line(model({ stage: undefined }), 3), 'Cluster | no gear from the car yet | dim');
+        assert.strictEqual(line(left({ shown: false, map: 'hidden' }), 3), 'Cluster | waiting for the picture | warn');
+        assert.strictEqual(line(left({ shown: true, map: 'shown' }), 3), 'Cluster | showing the picture | ok');
     }],
     ['what the video program says is wrong: in its line, in Polish, and only there', () => {
         const at = (fault) => P.works(model({ state: { map: 'hidden', fault, error: 'create_receiver: NULL' } })).map((l) => l.join(' | '));
-        assert.strictEqual(at('stream')[2], 'Obraz | nie ma dostępu do kamer w sieci auta | bad');
-        assert.strictEqual(at('renderer')[3], 'Zegary | usługa zegarów nie odpowiada | bad');
-        assert.strictEqual(at('renderer')[2], 'Obraz | gotowy | ok');
+        assert.strictEqual(at('stream')[2], 'Picture | no way to the cameras\' network | bad');
+        assert.strictEqual(at('renderer')[3], 'Cluster | the cluster service does not answer | bad');
+        assert.strictEqual(at('renderer')[2], 'Picture | ready | ok');
         assert.deepStrictEqual(at('something new'), at(undefined));
         // each word the program can say has its words here (native/szs-sidecam/car)
         const src = ['screen.cpp', 'program.cpp'].map((f) => fs.readFileSync(path.join(R, 'native', 'szs-sidecam', 'car', f), 'utf8')).join('\n');
