@@ -1,0 +1,17 @@
+The app is this author's own work, under the MIT licence of the repository (LICENSE). Where its facts about the car
+come from:
+
+turn.js      the turn signal's service, names and numbers: apps/redline and apps/live_data of
+             https://github.com/cauliflowermossgrape/idrive7-apps (commit 148880384ce546a1960bb3d334d39c4b53699b75, MIT
+             License, the same licence as kit/, kit/LICENSE).
+drive.js     the scaling of the speed, and the gear decoding of that repository's kit (kit/runtime/car.js, used as it is).
+camera.js,   the names of the camera unit's two services (ICAM2Proxy, XView3D), their methods and numbers, and how the
+camsvc.js    unit behaves on cars (it starts for some seconds and drops asks meanwhile; on some cars only one of the two
+             ways works) were learned by reading the published Drive Recorder and Turn View apps of
+             https://github.com/IterioDev/car-apps (PolyForm Strict License 1.0.0). Only such facts about BMW's interface
+             were taken. No code of those apps is here: the files are written anew.
+config.js    the part of the cluster's map that the gauges leave clear (504 x 368 at 286, 72): the notes of waze-on-cluster
+             (native/waze-on-cluster/patch/PATCH.md) in https://github.com/robertnisipeanu/idrive-apps.
+
+The video program that draws the picture is a program of its own, under another licence (GPL-3.0-or-later): see
+native/szs-sidecam/NOTICE. The app only talks to it over a socket.

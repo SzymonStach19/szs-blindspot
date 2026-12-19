@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 SzymonStach19
+#include "picker.h"
+
+namespace sidecam {
+
+void Picker::reset()
+{
+    count_ = 0;
+    whole_ = false;
+}
+
+void Picker::fed(const AuInfo &au)
+{
+    whole_ = !au.lost && (au.key || whole_);
+    Slot s;
+    s.au = au;
+    s.whole = whole_;
+    ring_[count_ % kRing] = s;
+    count_++;
+}
+
+/* Unit `from` is damaged, and with it all that came after it, up to a whole
+ * IDR. */
+void Picker::damaged(uint64_t from)
+{
+    for (uint64_t n = from; n < count_; n++) {
+        Slot &s = ring_[n % kRing];
+        if (n > from && s.au.key && !s.au.lost)
+            return;
+        s.whole = false;
+    }
+    whole_ = false;
+}
+
+void Picker::failed()
+{
+    if (count_ > 0)
+        damaged(count_ - 1);
+}
+
+Picker::Match Picker::frame(int held, bool corrupted)
+{
+    Match m;
+    if (count_ == 0 || held < 0 || held > kMaxHeld) {
+        m.why = "not matched to its access unit";
+        return m;
+    }
+    const uint64_t now = count_ - 1;
+    /* The oldest unit it could be from. */
+    const uint64_t back = (uint64_t)held + (held > 0 ? 2 : 0) + (at(now).au.sps ? 1 : 0);
+    const uint64_t own = now - ((uint64_t)held < now ? (uint64_t)held : now);
+    const uint64_t oldest = back < now ? now - back : 0;
+    if (corrupted)
+        damaged(oldest);
+    const Camera c = at(own).au.camera;
+    if (c == Camera::None) {
+        m.why = "no camera named";
+        return m;
+    }
+    for (uint64_t n = oldest; n <= now; n++) {
+        if (at(n).au.camera != c) {
+            m.why = "from one of two cameras";
+            return m;
+        }
+        if (!at(n).whole) {
+            m.why = "something missing since the last whole start";
+            return m;
+        }
+    }
+    m.camera = c;
+    m.at_ms = at(oldest).au.at_ms;
+    return m;
+}
+
+}  // namespace sidecam

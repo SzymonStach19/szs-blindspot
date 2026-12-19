@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "apps": {
+    "path": "apps/*",
+    "manifest": "app.json",
+    "exclude": ["_template"],
+    "icon": "icon.png",
+    "mguHmi": ["ID7"],
+    "requires": { "idrive7-renderd": "2.1.7", "mgu-inputgate": "1.0.0", "cluster-render": "0.9.2", "szs-sidecam": "0.1.0" },
+    "build": {
+      "python": "kit/tools/build.py",
+      "args": ["{id}"],
+      "sdk": "oap-sdk",
+      "output": "dist/{id}@{version}.tgz",
+      "shared": ["kit"]
+    }
+  },
+  "tools": [
+    {
+      "id": "szs-sidecam",
+      "path": "native/szs-sidecam/package",
+      "title": "Obraz z bocznych kamer",
+      "description": "Część aplikacji Martwe pole działająca w tle: bierze obraz bocznej kamery i rysuje go na mapie zegarów, dopóki aplikacja o to prosi. Instaluje się razem z aplikacją.",
+      "optional": true,
+      "uninstallable": true,
+      "mguHmi": ["ID7"]
+    }
+  ]
+}
