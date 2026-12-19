@@ -9,6 +9,7 @@
  *   camera.js    the camera unit asked for that side and given back, over camsvc.js; never over a parking view
  *   link.js      the video program (native/szs-sidecam): receives the stream, draws the side on the cluster
  *   view.js      where on the map, and which part of the camera's picture
+ *   drivers.js   the camera switched on or off by each BMW driver profile for itself
  *   pages.js     the app's page: a test of both sides, the cut, what works
  *   shot.js      a drawing of what a side camera sees, for the page
  *
@@ -27,8 +28,10 @@ const { createCamera } = require('./camera');
 const { createService } = require('./camsvc');
 const { createLink } = require('./link');
 const { createView } = require('./view');
+const { createDrivers } = require('./drivers');
 
 const LIGHT = 'de.bmw.body.Light';
+const SESSION = 'de.bmw.infotainment.personalization.SessionManager';
 const TICK_MS = 200;              // the lease, the asks, the holds; a signal or R acts at once
 const PLACE = { box: { x: 0, y: 0, w: cfg.map.w, h: cfg.map.h } };       // the whole map
 
@@ -84,11 +87,31 @@ mgu.run({
                 const up = link.up();
                 cam.tick({ ready: up && ((driving && on) || now0.test), side: up ? now0.side : null, always: get('ready') === 'always' }, t);
                 // the program draws only frames of this side, so it may wait for the camera unit to change over
-                link.tick(now0.side ? Object.assign({ camera: now0.side, mirror: get('mirror') !== false }, PLACE, view.get()) : null, t);
+                link.tick(now0.side ? Object.assign({ camera: now0.side, mirror: get('mirror') === true }, PLACE, view.get()) : null, t);
                 const key = now0.side + '|' + now0.why + '|' + cam.status().phase;
                 if (key !== said) { said = key; log.info('show: ' + (now0.side || 'nothing') + ' (' + now0.why + '), camera ' + cam.status().phase); changed(); }
             });
             setInterval(tick, TICK_MS);
+
+            /* ---------- the driver profile ---------- */
+            const drivers = createDrivers({ file: dir ? path.join(dir, 'drivers.json') : null, log, guestAfterMs: cfg.guestAfterMs });
+            const own = () => get('drivers') === 'own';
+            let following = false;
+            // each has its own switch: the one in the menu is that of who is signed in
+            const follow = guard('driver profile', () => {
+                const now = get('active') !== false;
+                if (!own() || drivers.choice(now) === now) return;
+                log.info('driver profile: the camera is ' + (now ? 'off' : 'on') + ' for this one');
+                following = true;
+                try { settings.set('active', !now); } finally { following = false; }
+            });
+            const another = (is) => { if (is) { log.info('driver profile: ' + drivers.who()); follow(); } };
+            const onSession = guard('signed in', (v) => another(drivers.seen(v, Date.now())));
+            setInterval(guard('guest', () => another(drivers.settle(Date.now()))), 1000);
+            ctx.signals.watch(SESSION, SESSION, { currentUserAccountReference: onSession }, log, { pollMs: 30000 }).then(guard('session', (s) => {
+                if (s.error) log.warn('driver profile: ' + s.error);
+                if (s.proxy) ctx.signals.on(s.proxy, 'currentUserOnChange', onSession, log).catch((e) => log.warn('driver profile: ' + e));
+            }), (e) => log.warn('driver profile: ' + e));
 
             /* ---------- the screen ---------- */
             const acts = {
@@ -99,7 +122,7 @@ mgu.run({
             function model() {
                 const d = drive.get();
                 return { act: acts, now: now0, turn, turnSeen: turnAt > 0, speed: d.speed, stage: d.stage, active: get('active') !== false, cam: cam.status(), program: link.up(), state: link.state(), view: view.get(),
-                    mirror: get('mirror') !== false, cfg };
+                    mirror: get('mirror') === true, own: own(), cfg };
             }
             let queued = false;
             const draw = guard('draw', () => {
@@ -114,7 +137,12 @@ mgu.run({
             ui.onVisible(guard('visible', (name, on) => { if (name === 'MAIN' && on) changed(); }));
             if (ctx.onLayout) ctx.onLayout(guard('layout', changed));
             if (ui.onFocus) ui.onFocus(guard('focus', (name, on) => { if (name === 'MAIN' && on) changed(); }));
-            settings.onChange(guard('settings', (k) => { log.info('setting ' + k + ' = ' + get(k)); tick(); changed(); }));
+            settings.onChange(guard('settings', (k) => {
+                log.info('setting ' + k + ' = ' + get(k));
+                // switched by the one signed in, or just given to each: that one keeps it as it stands
+                if (own() && (k === 'drivers' || (k === 'active' && !following))) drivers.switched(get('active') !== false);
+                tick(); changed();
+            }));
 
             /* ---------- the log, the end ---------- */
             setInterval(guard('status', () => log.info('status: ' + JSON.stringify({ show: now0, cam: cam.status(), program: link.up(), state: link.state() }))), cfg.statusLogMs);

@@ -4,8 +4,9 @@ A blind-spot view on the instrument cluster for iDrive 7 (MGU), written for the 
 signal on, and the side camera of that side takes the place of the map on the cluster, much like the blind-spot view in a
 Kia.
 
-> **One car so far.** In a G05 (X5 xDrive45e) both side cameras show on the cluster, with the signal in D and from the app's
-> page, seen standing still ([Status](#status)). The first time, try it standing still, with the two buttons on the page.
+> **One car so far.** In a G05 (X5 xDrive45e) both side cameras show on the cluster, standing still and driving
+> ([Status](#status)). Which way round the picture is, and the driver profiles, are new in 0.4.0 and have not been in a car
+> yet. The first time, try it standing still, with the two buttons on the app's page.
 
 ![The app's page while the left camera shows](docs/2-left.png)
 
@@ -20,11 +21,15 @@ Kia.
 - **A tap or all the way:** a short tap of the stalk (three flashes) shows the picture while it flashes. With the stalk
   pushed all the way the picture stays for as long as the signal is on, without a break.
 - **Signal off:** the picture stays for 2 more seconds (0 to 5 in Settings), then the map is back.
-- **Like a mirror:** the picture is turned over the way a mirror shows it. This can be switched off.
+- **As through the side window:** what you pass comes in at the front end of the picture and leaves at the rear end. It moves
+  to the left on the left camera and to the right on the right one. *Picture as in a mirror* in Settings turns it over.
+- **For whom:** *Driver profiles* in Settings gives one switch to everyone, or to each BMW driver profile its own. With its
+  own, the camera stays on for the profile that is signed in when you choose it. For any other one, the guest too, it is off
+  until that driver switches *Camera with the turn signal* on.
 - **On the whole map:** the picture takes the very place that Google Maps, Waze and Apple Maps have on the cluster, with
   soft edges and round corners. BMW's speed, range and drive mode lie over its two sides as they do over the map, and the
   cluster fades the picture there the way it fades the map. What comes from behind comes into view at one of these sides:
-  under the range and the drive mode on the left camera, under the speed on the right one.
+  under the speed on the left camera, under the range and the drive mode on the right one.
 - **Which part of the camera's picture:** zoom and position on the app's page (*Frame*), the same for both sides. The frame
   on the page shows what goes to the cluster.
 - **Test:** *Left camera* and *Right camera* on the app's page show each side for 20 seconds, standing still only.
@@ -65,8 +70,8 @@ If an app of yours has crashed, remove it through the Store instead of installin
 
 ## How it works
 
-1. `turn.js` hears the turn signal from the body controller, `drive.js` the speed and the gear, and `decide.js` says
-   which side to show now, or none.
+1. `turn.js` hears the turn signal from the body controller, `drive.js` the speed and the gear, `drivers.js` knows
+   which driver profile wants the camera, and `decide.js` says which side to show now, or none.
 2. `camera.js` asks the camera unit for that side. In the mode made for its drive recorder the unit gives single cameras
    at any speed. There are two ways to ask, and cars differ in which one works, so it tries both and remembers the one
    that did. When two asks bring nothing, and after a parking view, it attaches to the camera unit anew. It never asks over a
@@ -90,8 +95,9 @@ What it keeps to:
 | the app: signal, rules, asking the camera unit, page, settings | written, tested against a made-up car |
 | the video program | written. The file for the head unit is tested in a Linux of its age, with the real cluster renderer and stand-ins for the camera's network and the hardware decoder |
 | the Store package | installed and updated in one G05 |
-| the camera unit in a car | a G05 (X5 xDrive45e), standing still: each side given 0.25 to 0.4 s after the ask, over `ICAM2Proxy` |
-| the picture on the cluster | both sides seen in that G05 with 0.2.0, standing still. 0.1.0 showed nothing: it waited for a start that this car's video never has |
+| the camera unit in a car | a G05 (X5 xDrive45e): each side given 0.25 to 0.4 s after the ask, over `ICAM2Proxy` (measured standing still) |
+| the picture on the cluster | both sides seen in that G05, standing still (0.2.0) and driving (0.3.0). 0.1.0 showed nothing: it waited for a start that this car's video never has |
+| the picture not turned over, a switch for each driver profile | new in 0.4.0. Tested against a made-up car, the picture on recordings from that G05 too; not in a car yet |
 
 ### What a G05 sends
 
@@ -102,7 +108,7 @@ What it keeps to:
 
 ### What only a car can tell
 
-- whether the camera unit gives a side camera while driving as it does standing still;
+- whether another car's camera unit gives the side cameras as that G05's does, and by which of the two ways;
 - how long it takes from the signal to the picture. A unit that was off needs up to about 10 seconds to start. For that
   there is the setting *Ready for the whole drive*, which keeps both side cameras on for the whole drive;
 - how well BMW's numbers can be read over a bright picture. In a mockup of a sunny day the speed, the gear and the range

@@ -19,6 +19,8 @@ module.exports = {
     attachRetryMs: 10000,
     stateEveryMs: 2000,         // the camera unit's state read this often while a side is wanted (it does not always notify)
 
+    guestAfterMs: 20000,        // the guest signed in after a driver: whose switch it is only after this long (drivers.js)
+
     testMs: 20000,              // "Left camera" / "Right camera" on the app's page: shown this long ...
     testMaxKmh: 5,              // ... and only standing still
 

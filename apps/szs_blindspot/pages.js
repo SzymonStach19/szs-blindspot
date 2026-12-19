@@ -288,7 +288,7 @@ function draw(cv, theme, m) {
     card(cv, rx, y0, rw, H);
     cut(cv, rx, y0, rw, m);
     status(cv, rx, y0 + 270, rw, m);
-    const b = !m.active ? { text: 'OFF', color: C.warn } : m.now.side ? { text: BADGE[m.now.side], color: C.turn } : null;
+    const b = !m.active ? { text: m.own ? 'OFF FOR THIS PROFILE' : 'OFF', color: C.warn } : m.now.side ? { text: BADGE[m.now.side], color: C.turn } : null;
     G.frame(cv, Object.assign({}, theme, { bg: C.bg, sel: C.sel, selText: C.text, dim: C.sub }), ['BLIND SPOT'], 0, [b]);
 }
 

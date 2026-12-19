@@ -13,6 +13,7 @@ const wait = (ms) => new Promise((res) => setTimeout(res, ms));
 const until = async (f, what, tries) => { for (let i = 0; i < (tries || 300); i++) { if (f()) return; await wait(10); } throw new Error('never: ' + what); };
 const quiet = { info() {}, warn() {}, error(e) { throw new Error(e); } };
 const LIGHT = 'de.bmw.body.Light', V2 = 'de.bmw.infotainment.vehicle.Vehicle2', VI = 'de.bmw.infrastructure.VehicleInformation';
+const SESSION = 'de.bmw.infotainment.personalization.SessionManager';
 const ICAM = 'de.bmw.infotainment.video.cameraproxy.ICAM2Proxy', XV = 'de.bmw.dass.XView3D';
 
 async function boot(o) {
@@ -35,14 +36,14 @@ async function boot(o) {
     Module._resolveFilename = function (req) { return req === './kit/mgu' ? 'fake:mgu' : real.apply(this, arguments); };
     require.cache['fake:mgu'] = { id: 'fake:mgu', filename: 'fake:mgu', loaded: true, exports: { run(app) { started = app; } } };
     const cfg = require(path.join(APP, 'config'));
-    cfg.socket = sockPath; cfg.askEveryMs = 100;
+    cfg.socket = sockPath; cfg.askEveryMs = 100; cfg.guestAfterMs = o.guestAfterMs || 0;
     const P = require(path.join(APP, 'pages'));
     const draw = P.draw;
     P.draw = (cv, t, m) => { h.model = m; return draw(cv, t, m); };
     require(path.join(APP, 'main'));
     Module._resolveFilename = real;
     const { Canvas } = require(path.join(R, 'kit', 'runtime', 'canvas'));
-    const values = Object.assign({ active: true, mirror: true, hold: '0', minSpeed: '0', ready: 'signal' }, o.settings), onChange = [];
+    const values = Object.assign({ active: true, drivers: 'all', mirror: false, hold: '0', minSpeed: '0', ready: 'signal' }, o.settings), onChange = [];
     const realInterval = global.setInterval;
     global.setInterval = function () { const t = realInterval.apply(this, arguments); h.timers.push(t); return t; };
     const ctx = {
@@ -52,6 +53,7 @@ async function boot(o) {
         settings: { get: (k) => values[k], set(k, v) { values[k] = v; onChange.forEach((f) => f(k)); }, onChange: (f) => onChange.push(f) },
         signals: {
             watch(iface, inst, on) { h.handlers[iface] = on; return Promise.resolve({ available: true, proxy: { iface, getValue: () => Promise.resolve(h.state) } }); },
+            on(p, event, fn) { h.handlers[p.iface][event] = fn; return Promise.resolve(); },
             call(p, method, params) {
                 h.calls.push([method, params]);
                 if (method === 'clientAttach') return Promise.resolve({ cookie: 5 });
@@ -67,6 +69,7 @@ async function boot(o) {
     h.signal = (v) => h.handlers[LIGHT].StatusFunctionsIndicators({ activeFunctionIndicateDirection: v });
     h.speed = (kmh) => h.handlers[V2].statusCarSpeed2({ speedVehicleCentreOfGravity: kmh * 64 });
     h.stage = (s) => h.handlers[VI].statusGearboxDrive({ statusActualStageDrive: s });
+    h.signIn = (id) => h.handlers[SESSION].currentUserOnChange({ currentUserAccountReference: 'some.UserAccountManager.' + id });
     h.ops = () => h.got.map((m) => m.op + (m.camera ? ' ' + m.camera : ''));
     h.end = async () => { h.timers.forEach(clearInterval); if (h.onshutdown) h.onshutdown(); await wait(20); if (h.conn) h.conn.destroy(); if (!o.noProgram) await new Promise((res) => h.server.close(res)); assert.deepStrictEqual(h.errors, []); };
     await wait(20);
@@ -85,7 +88,7 @@ module.exports = [
         const show = h.got.filter((m) => m.op === 'show')[0];
         assert.deepStrictEqual(show.box, { x: 0, y: 0, w: 1088, h: 480 }, 'the whole map');
         assert.strictEqual(show.lit, undefined, 'the cluster fades the sides itself');
-        assert.deepStrictEqual([show.mirror, show.zoom, show.across, show.down, show.lease], [true, 100, 0, 50, 1500]);
+        assert.deepStrictEqual([show.mirror, show.zoom, show.across, show.down, show.lease], [false, 100, 0, 50, 1500]);
         await until(() => h.state.perspective === 3, 'the left camera asked');
         await until(() => h.model.cam.phase === 'on', 'on');
         assert.strictEqual(h.model.now.side, 'left');
@@ -157,6 +160,54 @@ module.exports = [
         }
         await h.end();
     }],
+    ['each driver profile with its own switch: on for the one who chose it, off for the others until they switch it on', async () => {
+        const h = await boot(), set = h.ctx.settings, shown = async () => { const n = h.got.length; h.signal('DAUERBLINKEN_LINKS'); await wait(300); const s = h.got.slice(n).some((m) => m.op === 'show'); h.signal('BLINKEN_AUS'); await wait(30); return s; };
+        h.stage('D'); h.speed(50); h.signIn('i02');
+        assert.strictEqual(await shown(), true);
+        h.signIn('i01');
+        assert.strictEqual(await shown(), true, 'one switch for everyone: no matter who drives');
+        h.signIn('i02');
+        set.set('drivers', 'own');
+        assert.strictEqual(set.get('active'), true, 'who chose it keeps it');
+        assert.strictEqual(await shown(), true);
+        for (const id of ['i01', 'guest']) {
+            h.signIn(id);
+            assert.strictEqual(set.get('active'), false, 'the switch in the menu is ' + id + '\'s');
+            assert.strictEqual(await shown(), false, id);
+            await until(() => h.model.own === true && h.model.active === false, 'the page knows');
+        }
+        set.set('active', true);                              // the guest wants it too
+        assert.strictEqual(await shown(), true);
+        h.signIn('i01'); assert.strictEqual(set.get('active'), false);
+        h.signIn('i02'); assert.strictEqual(set.get('active'), true);
+        set.set('active', false);                             // and this one no longer
+        h.signIn('guest'); assert.strictEqual(set.get('active'), true);
+        h.signIn('i02'); assert.strictEqual(set.get('active'), false);
+        const kept = JSON.parse(fs.readFileSync(path.join(h.dir, 'drivers.json'), 'utf8'));
+        assert.deepStrictEqual(Object.keys(kept.on).map((k) => k.split('.').pop() + ' ' + kept.on[k]).sort(), ['guest true', 'i02 false']);
+        // one for everyone again: as it stands now
+        h.signIn('guest');
+        set.set('drivers', 'all');
+        h.signIn('i01');
+        assert.strictEqual(set.get('active'), true);
+        assert.strictEqual(await shown(), true);
+        await h.end();
+    }],
+    ['the guest signed in for a moment before the driver: the switch does not move; the guest who stays gets its own', async () => {
+        const h = await boot({ guestAfterMs: 1500 }), set = h.ctx.settings, moved = [];
+        h.signIn('i02');
+        set.set('drivers', 'own');
+        set.onChange((k) => moved.push(k + ' ' + set.get(k)));
+        h.signIn('guest'); await wait(600);
+        h.signIn('i02'); await wait(1600);
+        assert.deepStrictEqual(moved, []);
+        h.signIn('guest');
+        await until(() => moved.length, 'the guest counts', 4000);
+        assert.deepStrictEqual(moved, ['active false']);
+        h.signIn('i02');
+        assert.deepStrictEqual(moved, ['active false', 'active true'], 'the driver at once');
+        await h.end();
+    }],
     ['the test on the page, the cut and the mirror setting reach the program', async () => {
         const h = await boot({ settings: { active: false } });
         h.stage('P'); h.speed(0);
@@ -165,8 +216,9 @@ module.exports = [
         await until(() => h.ops().pop() === 'show right', 'show');
         h.model.act.step('zoom', 1); h.model.act.step('across', 1);
         await until(() => { const m = h.got[h.got.length - 1]; return m.zoom === 110 && m.across === 5; }, 'the cut');
-        h.ctx.settings.set('mirror', false);
-        await until(() => { const m = h.got[h.got.length - 1]; return m.mirror === false; }, 'mirror');
+        assert.strictEqual(h.got[h.got.length - 1].mirror, false);
+        h.ctx.settings.set('mirror', true);
+        await until(() => { const m = h.got[h.got.length - 1]; return m.mirror === true; }, 'mirror');
         assert.ok(fs.existsSync(path.join(h.dir, 'view.json')));
         h.model.act.reset();
         h.model.act.test('right');

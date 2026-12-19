@@ -15,7 +15,10 @@ module.exports = [
                 assert.ok(s.options.some((o) => o[0] === s.default), s.key + ': ' + s.default);
             } else assert.strictEqual(typeof s.default, 'boolean', s.key);
         });
-        assert.deepStrictEqual(spec.settings.map((s) => s.key), ['active', 'mirror', 'hold', 'minSpeed', 'ready']);
+        assert.deepStrictEqual(spec.settings.map((s) => s.key), ['active', 'drivers', 'mirror', 'hold', 'minSpeed', 'ready']);
+        // not turned over, also in a car that kept the old default
+        const m = spec.settings.filter((s) => s.key === 'mirror')[0];
+        assert.deepStrictEqual([m.default, m.reset], [false, 1]);
     }],
     ['every interface, field and method the app uses is asked for in app.json, and only those', () => {
         const S = spec.signals;

@@ -8,7 +8,7 @@ const P = require(path.join(A, 'pages')), cfg = require(path.join(A, 'config'));
 const out = process.argv[2] || path.join(R, 'docs');
 const act = new Proxy({}, { get: () => () => {} });
 const base = { act, cfg, now: { side: null, why: 'idle', test: false }, turn: null, turnSeen: true, speed: 0, stage: 'P', active: true, program: true,
-    cam: { phase: 'ready' }, state: { map: 'hidden' }, view: { zoom: 100, across: 0, down: 50 }, mirror: true };
+    cam: { phase: 'ready' }, state: { map: 'hidden' }, view: { zoom: 100, across: 0, down: 50 }, mirror: false };
 const shots = [
     ['1-ready', {}],
     ['2-left', { now: { side: 'left', why: 'turn', test: false }, turn: 'left', speed: 92, stage: 'D', cam: { phase: 'on', tookMs: 640 }, state: { shown: true, size: '1280x480', fps: 30, map: 'shown' }, }],

@@ -9,7 +9,7 @@
  *         down    0-100 %: 0 is the top, 100 the bottom (nothing to move at zoom 100)
  *
  * The camera looks sideways out of the mirror, so the rear is at the left of the left camera's picture and at the right of
- * the right one's (worked out from how the cameras sit, NOT seen on a car yet; the video program has both ends apart).
+ * the right one's (recordings of a G05 show it: the tail lights' red at that end, the headlights' white at the other).
  */
 const fs = require('fs');
 

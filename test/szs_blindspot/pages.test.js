@@ -12,7 +12,7 @@ const P = require(path.join(A, 'pages')), cfg = require(path.join(A, 'config'));
 const theme = { accent: '#4d9fff', text: '#ffffff' };
 function model(x) {
     return Object.assign({ act: new Proxy({}, { get: () => () => {} }), cfg, now: { side: null, why: 'idle', test: false }, turn: null, turnSeen: true, speed: 0, stage: 'P', active: true, program: true,
-        cam: { phase: 'ready' }, state: { map: 'hidden' }, view: { zoom: 100, across: 0, down: 50 }, mirror: true }, x);
+        cam: { phase: 'ready' }, state: { map: 'hidden' }, view: { zoom: 100, across: 0, down: 50 }, mirror: false, own: false }, x);
 }
 const models = () => {
     const there = { shown: true, size: '1280x480', fps: 30, map: 'shown' };
@@ -21,6 +21,7 @@ const models = () => {
     ['left', 'right'].forEach((side) => [[100, 0, 50], [130, 10, 40], [250, 100, 100], [250, 0, 0], [170, 50, 70]].forEach((v) => [true, false].forEach((mirror) =>
         out.push(model({ now: { side, why: 'test', test: true }, state: there, view: { zoom: v[0], across: v[1], down: v[2] }, mirror })))));
     out.push(model({ active: false, program: false, state: null, cam: {}, speed: undefined, stage: undefined }));
+    out.push(model({ active: false, own: true }));
     out.push(model({ speed: 255, stage: 'D', now: { side: 'right', why: 'turn', test: false }, state: { shown: true, size: '1280x480', fps: 29.97, map: 'shown' } }));
     Object.keys(P.TEXTS.fault).forEach((fault) => out.push(model({ state: { map: 'hidden', fault, error: 'the program\'s own words' } })));
     Object.keys(P.TEXTS.seen).forEach((camera) => out.push(model({ now: { side: 'left', why: 'turn', test: false }, state: { shown: false, packets: 5, camera, map: 'waiting' } })));
@@ -75,8 +76,22 @@ module.exports = [
         assert.strictEqual(drawn({ state: there }), map, 'the signal is off');
         const other = drawn({ now: { side: 'right', why: 'turn', test: false }, state: there });
         assert.ok(other !== map && other !== picture);
-        assert.notStrictEqual(drawn({ now: left, state: there, mirror: false }), picture);
+        assert.notStrictEqual(drawn({ now: left, state: there, mirror: true }), picture);
         assert.notStrictEqual(drawn({ now: left, state: there, view: { zoom: 150, across: 20, down: 50 } }), picture);
+    }],
+    ['what comes from behind is at the rear end: at the left on the left camera, at the right on the right one; turned over, as a mirror has it', () => {
+        const S = require(path.join(A, 'shot')), W = 1088, H = 480;
+        const red = (side, mirror) => {                // the middle of the red car, which is drawn behind ours
+            const cv = new Canvas(W, H).clear('#000000');
+            S.shot(cv, { x: 0, y: 0, w: W, h: H }, { side, mirror, cut: { zoom: 100, across: 0, down: 50 } });
+            let n = 0, sum = 0;
+            for (let y = 0; y < H; y += 4) for (let x = 0; x < W; x += 4) { const i = (y * W + x) * 4; if (cv.d[i] > 110 && cv.d[i + 1] < 70 && cv.d[i + 2] < 80) { n++; sum += x; } }
+            assert.ok(n > 50, side + ': ' + n);
+            return sum / n / W;
+        };
+        const l = red('left', false), r = red('right', false);
+        assert.ok(l < 0.45 && r > 0.55, l + ' ' + r);
+        assert.ok(red('left', true) > 0.55 && red('right', true) < 0.45);
     }],
     ['the drawn picture takes all of the map\'s place, both fading toward the sides, where the numbers are', () => {
         const left = { side: 'left', why: 'turn', test: false }, there = { shown: true, size: '1280x480', fps: 30, map: 'shown' };
