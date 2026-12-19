@@ -62,7 +62,8 @@ public:
     struct Picture {
         Planes planes;
         int held = -1;               /* units taken in after this picture's own; -1: not known */
-        bool corrupted = false;
+        Picker::Damage damage = Picker::Whole;
+        unsigned flags = 0;          /* of the damage, as the decoder says it: for the log */
     };
     using Sink = std::function<void(const Picture &)>;
     virtual ~VideoDecoder() {}
@@ -115,6 +116,8 @@ public:
         uint64_t decoded = 0, shown = 0, doubtful = 0, other = 0, old = 0;   /* pictures */
         uint64_t seen[6] = {0, 0, 0, 0, 0, 0};       /* units by Camera */
         Tag tag;                     /* the last one */
+        bool alone = false;          /* the last one's picture refers to no other */
+        unsigned flags = 0;          /* what the decoder last said of a damaged picture */
         uint32_t w = 0, h = 0;
         int64_t start_every_ms = -1; /* between the last two units decoding can start at */
         int64_t first_ms = -1;       /* from the last new ask to its first picture */
@@ -131,7 +134,7 @@ private:
         AuInfo info;
     };
     void unit(const woc::AccessUnit &au);
-    bool headers(const woc::AccessUnit &au);        /* whether both parameter sets are in it */
+    bool headers(const woc::AccessUnit &au, bool *other);   /* whether both parameter sets are in it, and are other ones than the last */
     void decode(const Unit &u, bool picture);
     void picture(const VideoDecoder::Picture &p);
     void take_away(bool soft);
@@ -155,6 +158,7 @@ private:
     bool any_ = false;
     bool lost_ = false;                             /* something is missing since the last unit came out */
     bool known_ = false;                            /* nothing is since the last parameter sets */
+    bool b_ = false;                                /* B pictures came: the decoder may start over at any parameter sets */
     std::deque<Unit> kept_;                         /* from the last start on; empty: none, or too much */
     size_t kept_bytes_ = 0;
     int64_t start_ms_ = -1;

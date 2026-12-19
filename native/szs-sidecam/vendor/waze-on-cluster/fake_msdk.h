@@ -57,8 +57,10 @@ extern std::string picture_size;
  * With `timestamps` false no surface carries its bitstream's TimeStamp. */
 extern int delay;
 extern uint8_t swallow;
-/* A picture with this content (0: none) comes out marked as corrupted. */
+/* A picture with this content (0: none) comes out marked as corrupted, with
+ * these flags. */
 extern uint8_t damaged;
+extern uint16_t damaged_as;
 extern bool timestamps;
 
 /* The newest `refs` decoded pictures stay locked as references (0: none),

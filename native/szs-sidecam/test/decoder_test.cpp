@@ -29,6 +29,7 @@ struct Rig {
         fake_msdk::calls.clear();
         fake_msdk::delay = 0;
         fake_msdk::swallow = fake_msdk::damaged = 0;
+        fake_msdk::damaged_as = 1;
         fake_msdk::gpu_fault = fake_msdk::GpuFault();
     }
     bool feed(const char *sps, bool idr, uint8_t content, bool picture = true)
@@ -53,7 +54,7 @@ void pictures()
     EQUAL(r.got[0].planes.h, 480u);
     EQUAL((int)r.lumas[0], 40);
     EQUAL(r.got[0].held, 0);
-    CHECK(!r.got[0].corrupted);
+    CHECK(r.got[0].damage == Picker::Whole && !r.got[0].flags);
     /* for what refers to it only */
     CHECK(r.feed(nullptr, false, 41, false));
     EQUAL(r.got.size(), (size_t)1);
@@ -67,9 +68,30 @@ void pictures()
     /* what the decoder itself says of a picture is passed on */
     fake_msdk::damaged = 43;
     CHECK(r.feed(nullptr, false, 43));
-    CHECK(r.got.back().corrupted);
+    CHECK(r.got.back().damage == Picker::Damaged && r.got.back().flags == 1);
     CHECK(r.feed(nullptr, false, 44));
-    CHECK(!r.got.back().corrupted);
+    CHECK(r.got.back().damage == Picker::Whole && !r.got.back().flags);
+    /* only what it refers to; with damage of its own, that counts */
+    for (const unsigned as : {0x10u, 0x20u, 0x30u, 0x12u}) {
+        fake_msdk::damaged_as = (uint16_t)as;
+        CHECK(r.feed(nullptr, false, 43));
+        EQUAL(r.got.back().flags, as);
+        CHECK(r.got.back().damage == (as == 0x12 ? Picker::Damaged : Picker::Refs));
+    }
+}
+
+/* A G05's camera unit: never an IDR picture, and the same parameter sets with every one. */
+void sets_with_every_picture()
+{
+    Rig r;
+    for (int i = 0; i < 20; i++)
+        CHECK(r.feed("1280x480", false, (uint8_t)(20 + i)));
+    EQUAL(r.got.size(), (size_t)20);
+    for (size_t i = 0; i < 20; i++) {
+        EQUAL((int)r.lumas[i], 20 + (int)i);
+        EQUAL(r.got[i].held, 0);
+    }
+    EQUAL(fake_msdk::count("init 1280x480"), 1);               /* one sequence all the time */
 }
 
 void held_back()
@@ -137,5 +159,5 @@ void not_there()
 int main(int argc, char **argv)
 {
     g_dir = argc > 1 ? argv[1] : ".";                          /* for a link to a decoder that is not there at first */
-    return run({{"pictures", pictures}, {"held back", held_back}, {"closed and open again", closed}, {"not there", not_there}});
+    return run({{"pictures", pictures}, {"the parameter sets with every picture", sets_with_every_picture}, {"held back", held_back}, {"closed and open again", closed}, {"not there", not_there}});
 }

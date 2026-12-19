@@ -15,20 +15,20 @@ void Picker::fed(const AuInfo &au)
     whole_ = !au.lost && (au.key || whole_);
     Slot s;
     s.au = au;
-    s.whole = whole_;
+    s.whole = whole_ || (au.alone && !au.lost);
     ring_[count_ % kRing] = s;
     count_++;
 }
 
 /* Unit `from` is damaged, and with it all that came after it, up to a whole
- * IDR. */
+ * IDR, but those that refer to nothing. */
 void Picker::damaged(uint64_t from)
 {
     for (uint64_t n = from; n < count_; n++) {
         Slot &s = ring_[n % kRing];
         if (n > from && s.au.key && !s.au.lost)
             return;
-        s.whole = false;
+        s.whole = n > from && s.au.alone && !s.au.lost;
     }
     whole_ = false;
 }
@@ -39,7 +39,7 @@ void Picker::failed()
         damaged(count_ - 1);
 }
 
-Picker::Match Picker::frame(int held, bool corrupted)
+Picker::Match Picker::frame(int held, Damage damage)
 {
     Match m;
     if (count_ == 0 || held < 0 || held > kMaxHeld) {
@@ -51,8 +51,14 @@ Picker::Match Picker::frame(int held, bool corrupted)
     const uint64_t back = (uint64_t)held + (held > 0 ? 2 : 0) + (at(now).au.sps ? 1 : 0);
     const uint64_t own = now - ((uint64_t)held < now ? (uint64_t)held : now);
     const uint64_t oldest = back < now ? now - back : 0;
-    if (corrupted)
+    bool alone = true;
+    for (uint64_t n = oldest; n <= now; n++)
+        alone = alone && at(n).au.alone;
+    if (damage == Damaged || (damage == Refs && !alone)) {
         damaged(oldest);
+        m.why = "the decoder says it is damaged";
+        return m;
+    }
     const Camera c = at(own).au.camera;
     if (c == Camera::None) {
         m.why = "no camera named";

@@ -19,6 +19,7 @@ GpuFault gpu_fault;
 std::string picture_size;
 int delay = 0;
 uint8_t swallow = 0, damaged = 0;
+uint16_t damaged_as = 1;
 bool timestamps = true;
 int refs = 0;
 int reset_status = 0, reset_faults = 0;
@@ -228,7 +229,7 @@ mfxStatus MFXVideoDECODE_DecodeFrameAsync(mfxSession, mfxBitstream *bs, mfxFrame
         sscanf(picture_size.c_str(), "%ux%u", &pw, &ph);
     work->Info.CropW = (mfxU16)pw;
     work->Info.CropH = (mfxU16)ph;
-    work->Data.Corrupted = damaged && u.content == damaged ? 1 : 0;
+    work->Data.Corrupted = damaged && u.content == damaged ? damaged_as : 0;
     work->Data.FrameOrder = u.content;
     work->Data.TimeStamp = timestamps ? bs->TimeStamp : 0;
     if (refs > 0) {

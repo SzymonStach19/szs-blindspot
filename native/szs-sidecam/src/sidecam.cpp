@@ -4,7 +4,46 @@
 
 #include <string.h>
 
+#include "bit_reader.h"
+
 namespace sidecam {
+
+namespace {
+
+/* The next NAL unit's start code, from `from` on. The reader puts each behind
+ * 00 00 00 01, which is nowhere else in it. */
+size_t next_nal(const woc::AccessUnit &au, size_t from)
+{
+    for (size_t k = from; k + 4 <= au.size; k++) {
+        const void *one = memchr(au.data + k + 3, 1, au.size - k - 3);
+        if (!one)
+            break;
+        k = (size_t)((const uint8_t *)one - au.data) - 3;
+        if (au.data[k] == 0 && au.data[k + 1] == 0 && au.data[k + 2] == 0)
+            return k;
+    }
+    return au.size;
+}
+
+/* Whether the picture is made of nothing but itself: all of its slices I
+ * slices. */
+bool only_itself(const woc::AccessUnit &au)
+{
+    bool some = false;
+    for (size_t i = 0; i + 4 < au.size; i = next_nal(au, i + 4)) {
+        const unsigned type = au.data[i + 4] & 0x1f;
+        if (type < 1 || type > 5)
+            continue;
+        woc::Bits bits(au.data + i + 5, au.size - i - 5);
+        uint32_t first_mb, slice_type;
+        if ((type != 1 && type != 5) || !bits.ue(&first_mb) || !bits.ue(&slice_type) || slice_type % 5 != 2)
+            return false;
+        some = true;
+    }
+    return some;
+}
+
+}  // namespace
 
 Sidecam::Sidecam(VideoDecoder &decoder, Screen &screen) : decoder_(decoder), screen_(screen)
 {
@@ -38,36 +77,33 @@ void Sidecam::datagram(const uint8_t *pkt, size_t len, int64_t came_ms, int64_t 
 }
 
 /* What comes before the picture: the parameter sets, remembered. */
-bool Sidecam::headers(const woc::AccessUnit &au)
+bool Sidecam::headers(const woc::AccessUnit &au, bool *other)
 {
     bool sps = false, pps = false;
-    size_t i = 0;
-    /* The reader puts each NAL unit behind 00 00 00 01. */
-    auto next = [&](size_t from) {
-        for (size_t k = from; k + 4 <= au.size; k++)
-            if (au.data[k] == 0 && au.data[k + 1] == 0 && au.data[k + 2] == 0 && au.data[k + 3] == 1)
-                return k;
-        return au.size;
+    const auto keep = [&](std::vector<uint8_t> *last, size_t from, size_t end) {
+        if (last->size() == end - from && !memcmp(last->data(), au.data + from, end - from))
+            return;
+        last->assign(au.data + from, au.data + end);
+        *other = true;
     };
-    while (i + 4 < au.size) {
+    for (size_t i = 0, end; i + 4 < au.size; i = end) {
         const unsigned type = au.data[i + 4] & 0x1f;
         if (type >= 1 && type <= 5)
             break;
-        const size_t end = next(i + 4);
+        end = next_nal(au, i + 4);
         if (type == 7) {
             woc::SpsInfo s;
             if (woc::parse_sps(au.data + i + 4, end - i - 4, &s)) {
-                sps_.assign(au.data + i, au.data + end);
+                keep(&sps_, i, end);
                 stats_.w = s.width;
                 stats_.h = s.height;
                 limited_ = !s.full_range;
                 sps = true;
             }
         } else if (type == 8) {
-            pps_.assign(au.data + i, au.data + end);
+            keep(&pps_, i, end);
             pps = true;
         }
-        i = end;
     }
     return sps && pps;
 }
@@ -87,7 +123,6 @@ void Sidecam::unit(const woc::AccessUnit &au)
     Unit u;
     u.info.at_ms = came_;
     u.info.key = au.idr;
-    u.info.sps = au.sps;
     Tag tag;
     tag_of_au(au.data, au.size, &tag);
     u.info.camera = tag.camera;
@@ -99,11 +134,19 @@ void Sidecam::unit(const woc::AccessUnit &au)
      * with the old ones need not look broken. And they come before a start's
      * slices: a start that has them has not lost its beginning, to the same
      * loss or because the stream was joined in the middle of it. */
-    const bool sets = headers(au);
+    bool other = false;
+    const bool sets = headers(au, &other);
     known_ = !lost_ && (sets || known_);
     lost_ = false;
     u.info.lost = !known_;
     stats_.sets = known_;
+    u.info.alone = sets && only_itself(au);
+    stats_.alone = u.info.alone;
+    /* Where the decoder may start over, and give out first what it still
+     * holds: not at the same parameter sets once more, which a G05's camera
+     * unit sends with every picture. */
+    b_ = b_ || au.b;
+    u.info.sps = au.idr || other || (au.sps && b_);
     const bool start = au.idr || au.sps;
     if (start) {
         stats_.starts++;
@@ -119,7 +162,6 @@ void Sidecam::unit(const woc::AccessUnit &au)
         }
     }
     u.bytes.insert(u.bytes.end(), au.data, au.data + au.size);
-    u.info.sps = u.info.sps || start;
 
     /* Kept from a start on, for the next ask; too much: not until the next
      * start. */
@@ -177,7 +219,9 @@ void Sidecam::decode(const Unit &u, bool wanted)
 
 void Sidecam::picture(const VideoDecoder::Picture &p)
 {
-    const Picker::Match m = picker_.frame(p.held, p.corrupted);
+    if (p.damage != Picker::Whole)
+        stats_.flags = p.flags;
+    const Picker::Match m = picker_.frame(p.held, p.damage);
     if (m.camera == Camera::None) {
         stats_.doubtful++;
         stats_.why = m.why;

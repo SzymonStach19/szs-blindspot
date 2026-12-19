@@ -35,6 +35,7 @@ private:
     woc::Decoder decoder_;
     bool open_ = false, failed_ = false;
     int64_t tried_ms_ = 0;
+    unsigned flags_ = 0;             /* the last damage it told of */
 };
 
 }  // namespace sidecam

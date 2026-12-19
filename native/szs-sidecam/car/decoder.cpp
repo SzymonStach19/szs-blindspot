@@ -6,6 +6,14 @@
 
 namespace sidecam {
 
+namespace {
+
+/* Of MSDK's mfxFrameData::Corrupted, what concerns the pictures this one
+ * refers to: MFX_CORRUPTION_REFERENCE_FRAME and MFX_CORRUPTION_REFERENCE_LIST. */
+const unsigned kRefs = 0x10 | 0x20;
+
+}  // namespace
+
 bool CarDecoder::feed(const uint8_t *au, size_t size, bool picture, const Sink &sink, std::string *err)
 {
     if (!open_) {
@@ -37,7 +45,12 @@ bool CarDecoder::feed(const uint8_t *au, size_t size, bool picture, const Sink &
         Picture p;
         p.planes = atlas_planes(f.atlas->data(), f.w, f.h);
         p.held = f.held;
-        p.corrupted = f.corrupted != 0;
+        p.flags = f.corrupted;
+        p.damage = !p.flags ? Picker::Whole : p.flags & ~kRefs ? Picker::Damaged : Picker::Refs;
+        if (p.flags && p.flags != flags_) {
+            flags_ = p.flags;
+            log_warn("decoder: a picture came damaged, flags 0x%02x", p.flags);
+        }
         sink(p);
     }, err, /*end_of_au*/true, picture);
 }

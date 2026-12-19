@@ -16,7 +16,7 @@ const OFF = { application: 0, mode: 0, perspective: 0 };
  */
 function unit(opts) {
     const o = Object.assign({ works: { icam: true, xview: true }, there: { icam: true, xview: true }, startMs: 0, switchMs: 400, notify: true, state: OFF }, opts);
-    const u = { now: 0, state: o.state, calls: [], clients: [], due: [], next: 100, opts: o, cam: null, silent: false };
+    const u = { now: 0, state: o.state, calls: [], clients: [], deaf: [], due: [], next: 100, opts: o, cam: null, silent: false };
     const tell = () => { if (u.cam && !u.silent) ['icam', 'xview'].forEach((w) => { if (o.there[w]) u.cam.state(w, { state: u.state }); }); };
     u.set = (s) => { u.state = s; if (o.notify) tell(); };
     const later = (ms, f) => u.due.push([u.now + ms, f]);
@@ -33,7 +33,7 @@ function unit(opts) {
                 if (o.startMs) { const was = u.state; u.set({ application: 255, mode: 255, perspective: 255 }); later(o.startMs, () => u.set(was)); }
                 return Promise.resolve(c); },
             detach(c) { u.calls.push(['detach', c]); u.clients = u.clients.filter((x) => x !== c); return Promise.resolve(); },
-            ask(c, st) { if (u.clients.indexOf(c) < 0) throw new Error('not a client: ' + c); asked('icam', st); return Promise.resolve(); },
+            ask(c, st) { if (u.clients.indexOf(c) < 0) throw new Error('not a client: ' + c); if (u.deaf.indexOf(c) < 0) asked('icam', st); else u.calls.push(['unheard', c]); return Promise.resolve(); },
         },
         xview: { ready: () => o.there.xview, ask(st) { asked('xview', st); return Promise.resolve(); } },
         read: () => tell(),
@@ -116,6 +116,34 @@ module.exports = [
         assert.strictEqual(v.asks('icam').length, 0, 'the next start asks the way that worked');
         assert.strictEqual(v.cam.status().phase, 'on');
     }],
+    ['a client that stopped counting (a G05, attached as the parking view came on): a new one after two asks in vain, once', async () => {
+        const u = start();
+        await u.run({}, 600);
+        u.deaf.push(u.clients[0]);
+        const s = await u.run({ side: 'left' }, 3000);
+        assert.deepStrictEqual(u.calls.map((c) => c[0]), ['attach', 'unheard', 'unheard', 'detach', 'attach', 'icam']);
+        assert.deepStrictEqual([s.phase, s.way], ['on', 'icam']);
+        assert.ok(s.tookMs <= 2400, 'on after ' + s.tookMs + ' ms');
+        // asks in vain for another reason: let go once for that signal, not again and again
+        const v = start({ works: {} });
+        await v.run({ side: 'left' }, 2 * cfg.askTries * (cfg.askEveryMs + 100) + 2000);
+        assert.strictEqual(v.calls.filter((c) => c[0] === 'detach').length, 1);
+    }],
+    ['after a parking view: a new client before the next signal, whenever the old one was attached', async () => {
+        for (const during of [false, true]) {
+            const u = start(during ? { state: { application: 1, mode: 0, perspective: 3 } } : {});
+            await u.run({}, 1000);
+            if (!during) { u.set({ application: 1, mode: 0, perspective: 3 }); await u.run({}, 3000); }
+            assert.deepStrictEqual(u.calls.map((c) => c[0]), ['attach'], 'nothing while it is on');
+            u.deaf = u.clients.slice();
+            u.set(OFF);
+            await u.run({}, 1000);
+            assert.deepStrictEqual(u.calls.map((c) => c[0]), ['attach', 'detach', 'attach']);
+            const s = await u.run({ side: 'right' }, 1000);
+            assert.strictEqual(s.phase, 'on');
+            assert.ok(s.tookMs <= 600, 'on after ' + s.tookMs + ' ms');
+        }
+    }],
     ['a car with only one of the two services', async () => {
         const x = start({ there: { icam: false, xview: true } });
         assert.strictEqual((await x.run({ side: 'left' }, 5000)).phase, 'on');
@@ -128,7 +156,7 @@ module.exports = [
     }],
     ['neither way gives it: said so, and only now and then tried again', async () => {
         const u = start({ works: {} });
-        const s = await u.run({ side: 'left' }, (2 * cfg.askTries + 2) * 1000);
+        const s = await u.run({ side: 'left' }, 2 * cfg.askTries * (cfg.askEveryMs + 100) + 2000);
         assert.strictEqual(s.phase, 'refused');
         const n = u.asks().length;
         assert.strictEqual(n, 2 * cfg.askTries);

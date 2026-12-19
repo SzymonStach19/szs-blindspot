@@ -138,7 +138,9 @@ module.exports = [
         assert.strictEqual(line(left({ shown: false, packets: 90, camera: 'left' }), 2), 'Obraz | czeka na pełną klatkę | warn');
         assert.strictEqual(line(left({ shown: true, packets: 90, camera: 'left', size: '1280x480', fps: 29.8 }), 2), 'Obraz | 1280 × 480, 30 kl./s | ok');
         assert.strictEqual(line(model({ state: { map: 'blocked' } }), 3), 'Zegary | ustaw środek zegarów na mapę | warn');
-        assert.strictEqual(line(model({}), 3), 'Zegary | czekają na kierunkowskaz | dim');
+        assert.strictEqual(line(model({ stage: 'D' }), 3), 'Zegary | czekają na kierunkowskaz | dim');
+        ['P', 'N', 'R'].forEach((stage) => assert.strictEqual(line(model({ stage }), 3), 'Zegary | obraz tylko w jeździe na D | dim'));
+        assert.strictEqual(line(model({ stage: undefined }), 3), 'Zegary | auto jeszcze nie podało biegu | dim');
         assert.strictEqual(line(left({ shown: false, map: 'hidden' }), 3), 'Zegary | czekają na obraz | warn');
         assert.strictEqual(line(left({ shown: true, map: 'shown' }), 3), 'Zegary | obraz na zegarach | ok');
     }],

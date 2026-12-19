@@ -4,9 +4,9 @@ A blind-spot view on the instrument cluster for iDrive 7 (MGU), written for the 
 signal on, and the side camera of that side takes the place of the map on the cluster, with a green arrow at the side you
 are signalling to, much like the blind-spot view in a Kia.
 
-> **No car has run it yet.** All of it is written and tested on a computer, down to the very file the head unit gets
-> ([Status](#status)). What only a car can tell is [listed below](#what-only-a-car-can-tell). The first time, try it
-> standing still, with the two buttons on the app's page.
+> **One car so far, standing still.** In a G05 the camera unit gave both side cameras, and version 0.1.0 showed nothing of
+> them. Version 0.2.0 is made for what that car sends and shows every picture of its recordings on a computer. It has not
+> been in a car yet ([Status](#status)). The first time, try it standing still, with the two buttons on the app's page.
 
 ![The app's page while the left camera shows](docs/2-lewa.png)
 
@@ -14,6 +14,8 @@ are signalling to, much like the blind-spot view in a Kia.
 
 ## What it does
 
+- **Only in D** (S and the manual gears count as D), standing at a light too. In P, N and R a signal shows nothing. If it is
+  already on when you select D, the picture comes at once.
 - **Signal on:** the left or the right camera covers the map, with a green arrow in the corner at its side. Signalling to
   the other side changes the picture over at once.
 - **A tap or all the way:** a short tap of the stalk (three flashes) shows the picture while it flashes. With the stalk
@@ -27,7 +29,7 @@ are signalling to, much like the blind-spot view in a Kia.
 - **Which part of the camera's picture:** zoom and position on the app's page (*Kadr*), the same for both sides. The frame
   on the page shows what goes to the cluster.
 - **Test:** *Lewa kamera* and *Prawa kamera* on the app's page show each side for 20 seconds, standing still only.
-- **No picture** with the hazard lights on, in R (BMW's own rear view is on then), or below the lowest speed chosen in
+- **No picture** with the hazard lights on, or below the lowest speed chosen in
   Settings (none by default). That speed counts when the signal goes on: braking for the turn does not take the picture
   away.
 
@@ -69,15 +71,16 @@ If an app of yours has crashed, remove it through the Store instead of installin
    which side to show now, or none.
 2. `camera.js` asks the camera unit for that side. In the mode made for its drive recorder the unit gives single cameras
    at any speed. There are two ways to ask, and cars differ in which one works, so it tries both and remembers the one
-   that did. It never asks over a parking view or a crash recording, nor while the video program is not there. The camera
-   is given back when the car is parked, when the app stops, and after a crash of the app.
+   that did. When two asks bring nothing, and after a parking view, it attaches to the camera unit anew. It never asks over a
+   parking view or a crash recording, nor while the video program is not there. The camera is given back 30 seconds after
+   leaving D, when the app stops, and after a crash of the app.
 3. The video program, [`native/szs-sidecam`](native/szs-sidecam/README.md), takes the unit's video stream, picks the
    pictures of the asked side and draws them on the cluster through `cluster-render`.
 
 What it keeps to:
 
 - **Exactly what the camera sent, or nothing.** When a piece of the video gets lost on the way, the picture goes until the
-  video starts afresh. It never shows the other side, nor old pieces in which the car beside you may be missing.
+  next one that is whole by itself. It never shows the other side, nor old pieces in which the car beside you may be missing.
 - **Never an old picture.** It goes after 0.4 s without a new one, 1.5 s after the app stopped asking, and within about a
   second and a half when the video program itself hangs.
 - **As little work as possible:** nothing is decoded while no signal is on.
@@ -88,17 +91,24 @@ What it keeps to:
 |---|---|
 | the app: signal, rules, asking the camera unit, page, settings | written, tested against a made-up car |
 | the video program | written. The file for the head unit is tested in a Linux of its age, with the real cluster renderer and stand-ins for the camera's network and the hardware decoder |
-| the Store package | written, not installed anywhere yet |
-| anything in a car | **not tried** |
+| the Store package | 0.1.0 installed in one G05; 0.2.0 not yet |
+| the camera unit in a car | a G05 (X5 xDrive45e), standing still: each side given 0.25 to 0.4 s after the ask, over `ICAM2Proxy` |
+| the picture on the cluster | **not seen yet**: 0.1.0 waited for a start that this car's video never has; 0.2.0 shows all 1090 pictures of the asked side in three recordings from it, on a computer |
+
+### What a G05 sends
+
+- 1280 × 480, 30 pictures a second, about 2.6 MB/s. Every picture is an I picture with its own parameter sets, so it is whole
+  by itself, and none of them is an IDR picture;
+- one side camera alone when it is asked for (perspective 3 left, 4 right), with the rear at the left end of the left one
+  and at the right end of the right one; otherwise two cameras side by side in one picture, which is never shown.
 
 ### What only a car can tell
 
-- whether its camera unit gives a side camera while driving, and by which of the two ways;
+- whether the camera unit gives a side camera while driving as it does standing still;
+- how the head unit's own decoder takes this video: what it says about a damaged picture is in the program's state
+  (`damage`);
 - how long it takes from the signal to the picture. A unit that was off needs up to about 10 seconds to start. For that
   there is the setting *Gotowe przez całą jazdę*, which keeps both side cameras on for the whole drive;
-- the real size of the pictures and which end of them shows the rear. It was worked out from how the cameras sit;
-- how often the car's video starts afresh, and so how long the picture is gone after a loss. Should it never do, nothing
-  is shown at all. A short [sample of the stream](native/szs-sidecam/README.md#by-hand-in-the-car) tells;
 - how well BMW's numbers can be read over a bright picture. In a mockup of a sunny day the speed, the gear and the range
   stay clear, the small grey words and units do not;
 - how smooth the picture is, and other apps on the cluster beside it: they share one line to the cluster, and a picture in

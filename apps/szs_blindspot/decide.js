@@ -6,15 +6,17 @@
  *   d.step({ active, turn, stage, speed, minSpeed, holdMs }, now) -> { side: 'left' | 'right' | null, why, test }
  *   d.test('left' | 'right' | null, now)      the test on the app's page (standing still only); the same side again: off
  *
- * why: turn | hold | test | idle | off (switched off) | hazard | reverse | slow
+ * why: turn | hold | test | idle | off (switched off) | gear (not in D) | hazard | reverse | slow
  *
  * A signal of any length: after a short tap (three flashes) the picture is held on for holdMs, and with the stalk pushed all
  * the way it stays for as long as the signal flashes, however long that is. The lowest speed counts only until the picture is
  * there: whoever brakes for the turn keeps it until the signal is over.
  *
- * The hazard lights and R (BMW's own rear view is on then) take the picture away at once, also one that is only held on
- * after the signal. A signal to the other side changes it at once; any signal ends the test. In P it works as in D: the
- * driver signals before pulling out. A speed or gear the car does not send does not stop the picture.
+ * Only in D (S and the manual gears are sent as D), standing at a light too. In P, N and R, and before the car has told its
+ * gear, a signal shows nothing; a signal that is on when D is selected shows at once. The test works in any gear but R.
+ *
+ * Leaving D and the hazard lights take the picture away at once, also one that is only held on after the signal. A signal to
+ * the other side changes it at once; a signal in D ends the test. A speed the car does not send does not stop the picture.
  */
 function createDecider(cfg) {
     let held = null, until = 0, on = false, test = null;
@@ -27,9 +29,10 @@ function createDecider(cfg) {
         },
         step(i, now) {
             if (i.stage === 'R') { held = null; test = null; return none('reverse'); }
-            if (test && (now >= test.until || !standing(i.speed) || (i.turn && i.active))) test = null;
+            if (test && (now >= test.until || !standing(i.speed) || (i.turn && i.active && i.stage === 'D'))) test = null;
             if (test) { held = null; on = true; return { side: test.side, why: 'test', test: true }; }
             if (!i.active) { held = null; return none('off'); }
+            if (i.stage !== 'D') { held = null; return none('gear'); }
             if (i.turn === 'both') { held = null; return none('hazard'); }
             if (i.turn) {
                 const there = on && held === i.turn;

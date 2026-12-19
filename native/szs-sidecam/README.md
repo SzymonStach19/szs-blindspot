@@ -33,7 +33,8 @@ up. Three things can cause them, and all are ruled out rather than made unlikely
   The program counts the units, and where the count may be off, every unit the picture could be from has to name the same
   camera.
 - **Packets get lost.** The decoder fills the holes from a picture before, and every later picture copies from that one.
-  So after a loss nothing is shown until the stream's next whole start (an IDR picture).
+  So after a loss nothing is shown until the stream's next whole start (an IDR picture), or the next picture that refers to
+  no other at all and brings its own parameter sets. A G05's camera unit sends only such ones, and never an IDR picture.
 - **New parameter sets get lost.** A picture decoded with the old ones need not look broken: it may only have the wrong
   colours. So after a loss a start counts only when it brings its parameter sets along. They come first in it, so such a
   start has not lost its own beginning either.

@@ -9,12 +9,14 @@ module.exports = {
     map: { w: 1088, h: 480, clear: { x: 286, y: 72, w: 504, h: 368 }, lit: { x: 300, w: 400 } },
 
     // the camera unit (camera.js)
-    askEveryMs: 1000,           // the view is asked for again this often until the camera unit shows it
+    askEveryMs: 500,            // the view is asked for again this often until the camera unit shows it (a G05 needs 0.1-0.4 s)
+    askAnew: 2,                 // this many asks in vain over ICAM2Proxy: let go, attached anew and asked again, once
+    anewMs: 2000,               // that long for it
     askTries: 6,                // this many asks on one way (ICAM2Proxy, XView3D), then the other
     refusedMs: 15000,           // neither way gave it: the next try after this long
     keepMs: 60000,              // the last view stays asked for this long after the picture went (the next signal is quicker)
     backMs: 3000,               // a view given back and still there after this long: the client is detached
-    parkedMs: 30000,            // in P this long: the camera given back and let go
+    parkedMs: 30000,            // not in D this long: the camera given back and let go
     attachRetryMs: 10000,
     stateEveryMs: 2000,         // the camera unit's state read this often while a side is wanted (it does not always notify)
 

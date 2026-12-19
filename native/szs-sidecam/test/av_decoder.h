@@ -2,7 +2,8 @@
 // Copyright (C) 2026 SzymonStach19
 /* ffmpeg's H.264 decoder as the tests' VideoDecoder: real pictures on a
  * computer, with what is missing in them filled from the picture before, as
- * the head unit's does. */
+ * the head unit's does. What it only marks, without an error in it, has no IDR
+ * picture (or the like) before it to count from. */
 #ifndef SIDECAM_AV_DECODER_H
 #define SIDECAM_AV_DECODER_H
 
@@ -77,7 +78,11 @@ struct AvDecoder : sidecam::VideoDecoder {
             p.planes.w = (uint32_t)f->width;
             p.planes.h = (uint32_t)f->height;
             p.held = (int)(given - f->pts);
-            p.corrupted = tells && (f->decode_error_flags || (f->flags & AV_FRAME_FLAG_CORRUPT));
+            if (tells && f->decode_error_flags)
+                p.damage = sidecam::Picker::Damaged;
+            else if (tells && (f->flags & AV_FRAME_FLAG_CORRUPT))
+                p.damage = sidecam::Picker::Refs;
+            p.flags = (unsigned)f->decode_error_flags;
             sink(p);
         }
         return true;

@@ -120,16 +120,16 @@ AuInfo info(Camera c, bool key = false, bool lost = false, bool sps = false)
 void picker_exact()
 {
     Picker p;
-    CHECK(p.frame(0, false).camera == Camera::None);      /* nothing fed */
+    CHECK(p.frame(0, Picker::Whole).camera == Camera::None);      /* nothing fed */
     p.fed(info(Camera::Left, true));
-    CHECK(p.frame(0, false).camera == Camera::Left);
+    CHECK(p.frame(0, Picker::Whole).camera == Camera::Left);
     p.fed(info(Camera::Right));
-    CHECK(p.frame(0, false).camera == Camera::Right);
+    CHECK(p.frame(0, Picker::Whole).camera == Camera::Right);
     p.fed(info(Camera::Left));
-    CHECK(p.frame(0, false).camera == Camera::Left);
-    CHECK(p.frame(-1, false).camera == Camera::None);     /* not matched by the decoder */
+    CHECK(p.frame(0, Picker::Whole).camera == Camera::Left);
+    CHECK(p.frame(-1, Picker::Whole).camera == Camera::None);     /* not matched by the decoder */
     p.fed(info(Camera::None));
-    CHECK(p.frame(0, false).camera == Camera::None);
+    CHECK(p.frame(0, Picker::Whole).camera == Camera::None);
 }
 
 void picker_late()
@@ -140,62 +140,62 @@ void picker_late()
     for (int i = 0; i < 40; i++) {
         p.fed(info(i % 2 ? Camera::Left : Camera::Right));
         for (int held = 1; held < 6; held++)
-            CHECK(p.frame(held, false).camera == Camera::None);
+            CHECK(p.frame(held, Picker::Whole).camera == Camera::None);
     }
     /* One camera: certain, also late; at the change, not until every unit it could be from is the new one's. */
     Picker q;
     q.fed(info(Camera::Left, true));
     for (int i = 0; i < 10; i++)
         q.fed(info(Camera::Left));
-    CHECK(q.frame(2, false).camera == Camera::Left);
-    CHECK(q.frame(Picker::kMaxHeld + 1, false).camera == Camera::None);
+    CHECK(q.frame(2, Picker::Whole).camera == Camera::Left);
+    CHECK(q.frame(Picker::kMaxHeld + 1, Picker::Whole).camera == Camera::None);
     for (int i = 0; i < 4; i++) {
         q.fed(info(Camera::Right));
-        CHECK(q.frame(2, false).camera == Camera::None);
+        CHECK(q.frame(2, Picker::Whole).camera == Camera::None);
     }
     q.fed(info(Camera::Right));
-    CHECK(q.frame(2, false).camera == Camera::Right);
+    CHECK(q.frame(2, Picker::Whole).camera == Camera::Right);
     /* A new sequence: the decoder may be emptying the old one. */
     q.fed(info(Camera::Left, true, false, true));
-    CHECK(q.frame(0, false).camera == Camera::None);
+    CHECK(q.frame(0, Picker::Whole).camera == Camera::None);
     q.fed(info(Camera::Left));
-    CHECK(q.frame(0, false).camera == Camera::Left);
+    CHECK(q.frame(0, Picker::Whole).camera == Camera::Left);
 }
 
 void picker_damaged()
 {
     Picker p;
     p.fed(info(Camera::Left));                             /* joined without an IDR: what came before is not known */
-    CHECK(p.frame(0, false).camera == Camera::None);
+    CHECK(p.frame(0, Picker::Whole).camera == Camera::None);
     p.fed(info(Camera::Left, true));
     p.fed(info(Camera::Left));
-    CHECK(p.frame(0, false).camera == Camera::Left);
+    CHECK(p.frame(0, Picker::Whole).camera == Camera::Left);
     p.fed(info(Camera::Left, false, true));                /* packets lost: old pieces, however long after it */
     for (int i = 0; i < 500; i++) {
-        CHECK(p.frame(0, false).camera == Camera::None);
+        CHECK(p.frame(0, Picker::Whole).camera == Camera::None);
         p.fed(info(Camera::Left));
     }
     p.fed(info(Camera::Left, true, true));                 /* an IDR that lost packets itself does not do */
     p.fed(info(Camera::Left));
-    CHECK(p.frame(0, false).camera == Camera::None);
+    CHECK(p.frame(0, Picker::Whole).camera == Camera::None);
     p.fed(info(Camera::Left, true));                       /* a whole one does */
-    CHECK(p.frame(0, false).camera == Camera::Left);
-    CHECK(p.frame(0, true).camera == Camera::None);        /* unless the decoder says it is damaged: then what follows is too */
+    CHECK(p.frame(0, Picker::Whole).camera == Camera::Left);
+    CHECK(p.frame(0, Picker::Damaged).camera == Camera::None);        /* unless the decoder says it is damaged: then what follows is too */
     p.fed(info(Camera::Left));
-    CHECK(p.frame(0, false).camera == Camera::None);
+    CHECK(p.frame(0, Picker::Whole).camera == Camera::None);
     p.fed(info(Camera::Left, true));
     p.fed(info(Camera::Left));
-    CHECK(p.frame(0, false).camera == Camera::Left);
+    CHECK(p.frame(0, Picker::Whole).camera == Camera::Left);
     p.failed();                                            /* or could not decode a unit */
-    CHECK(p.frame(0, false).camera == Camera::None);
+    CHECK(p.frame(0, Picker::Whole).camera == Camera::None);
     p.fed(info(Camera::Left));
-    CHECK(p.frame(0, false).camera == Camera::None);
+    CHECK(p.frame(0, Picker::Whole).camera == Camera::None);
     /* In turn: a unit whose tag got lost is the other camera's, though both around it are this one's. */
     Picker q;
     q.fed(info(Camera::Left, true));
     q.fed(info(Camera::None, false, true));
     q.fed(info(Camera::Left, false, true));
-    CHECK(q.frame(0, false).camera == Camera::None);
+    CHECK(q.frame(0, Picker::Whole).camera == Camera::None);
     /* A damaged picture that comes out late, when a whole start has gone in already: that start stays whole. */
     Picker r;
     r.fed(info(Camera::Left, true));
@@ -204,9 +204,76 @@ void picker_damaged()
     r.fed(info(Camera::Left, true));
     for (int i = 0; i < 4; i++)
         r.fed(info(Camera::Left));
-    CHECK(r.frame(5, true).camera == Camera::None);
-    CHECK(r.frame(0, false).camera == Camera::Left);
-    CHECK(r.frame(4, false).camera == Camera::None);       /* it may still be the damaged one before the start */
+    CHECK(r.frame(5, Picker::Damaged).camera == Camera::None);
+    CHECK(r.frame(0, Picker::Whole).camera == Camera::Left);
+    CHECK(r.frame(4, Picker::Whole).camera == Camera::None);       /* it may still be the damaged one before the start */
+}
+
+/* One that refers to no other, with its own parameter sets: the same ones as before, or others. */
+AuInfo alone(Camera c, bool lost = false, bool other = false)
+{
+    AuInfo i = info(c, false, lost, other);
+    i.alone = true;
+    return i;
+}
+
+void picker_alone()
+{
+    Picker p;
+    p.fed(alone(Camera::Left));                            /* joined anywhere, and no IDR ever: each one counts by itself */
+    CHECK(p.frame(0, Picker::Whole).camera == Camera::Left);
+    for (int i = 0; i < 200; i++) {
+        const Camera c = i % 2 ? Camera::Left : Camera::Right;
+        p.fed(alone(c));
+        CHECK(p.frame(0, Picker::Whole).camera == c);
+        CHECK(p.frame(1, Picker::Whole).camera == Camera::None);   /* late: one of two */
+    }
+    p.fed(alone(Camera::Left, true));                      /* packets lost: that one, and no other */
+    CHECK(p.frame(0, Picker::Whole).camera == Camera::None);
+    p.fed(alone(Camera::Left));
+    CHECK(p.frame(0, Picker::Whole).camera == Camera::Left);
+    /* what refers to others needs a whole IDR before it, and no such picture stands in for one */
+    p.fed(info(Camera::Left));
+    CHECK(p.frame(0, Picker::Whole).camera == Camera::None);
+    EQUAL(std::string(p.frame(0, Picker::Whole).why), std::string("something missing since the last whole start"));
+    p.fed(alone(Camera::Left));
+    p.fed(info(Camera::Left));
+    CHECK(p.frame(0, Picker::Whole).camera == Camera::None);
+    p.fed(info(Camera::Left, true));
+    p.fed(alone(Camera::Left));
+    p.fed(info(Camera::Left));
+    CHECK(p.frame(0, Picker::Whole).camera == Camera::Left);
+    p.fed(alone(Camera::Left, true));                      /* and a loss in between breaks it */
+    p.fed(alone(Camera::Left));
+    p.fed(info(Camera::Left));
+    CHECK(p.frame(0, Picker::Whole).camera == Camera::None);
+    /* The decoder missed what others refer to: no matter to one that refers to none. Damage of its own is. */
+    Picker q;
+    for (int i = 0; i < 4; i++)
+        q.fed(alone(Camera::Left));
+    CHECK(q.frame(0, Picker::Refs).camera == Camera::Left);
+    CHECK(q.frame(0, Picker::Damaged).camera == Camera::None);
+    EQUAL(std::string(q.frame(0, Picker::Damaged).why), std::string("the decoder says it is damaged"));
+    q.fed(alone(Camera::Left));
+    CHECK(q.frame(0, Picker::Whole).camera == Camera::Left);
+    q.failed();
+    CHECK(q.frame(0, Picker::Whole).camera == Camera::None);
+    q.fed(alone(Camera::Left));
+    CHECK(q.frame(0, Picker::Whole).camera == Camera::Left);
+    q.fed(info(Camera::Left, true));
+    q.fed(info(Camera::Left));
+    CHECK(q.frame(0, Picker::Whole).camera == Camera::Left);
+    CHECK(q.frame(0, Picker::Refs).camera == Camera::None);
+    CHECK(q.frame(0, Picker::Whole).camera == Camera::None);
+    q.fed(alone(Camera::Left));
+    CHECK(q.frame(1, Picker::Refs).camera == Camera::None);        /* late: perhaps the one before, which does refer */
+    /* Other parameter sets: the decoder may start over, and empty itself of the one before. */
+    Picker s;
+    s.fed(alone(Camera::Right));
+    s.fed(alone(Camera::Left, false, true));
+    CHECK(s.frame(0, Picker::Whole).camera == Camera::None);
+    s.fed(alone(Camera::Left));
+    CHECK(s.frame(0, Picker::Whole).camera == Camera::Left);
 }
 
 void parts()
@@ -573,6 +640,7 @@ void asks()
 struct FakeDecoder : VideoDecoder {
     Bytes atlas = Bytes(atlas_bytes(1280, 480), 90);
     int fed = 0, resets = 0, pictures = 0, fail = 0, late = 0;
+    Picker::Damage damage = Picker::Whole;
     const char *name() const override { return "fake"; }
     bool feed(const uint8_t *, size_t, bool picture, const Sink &sink, std::string *err) override
     {
@@ -587,6 +655,8 @@ struct FakeDecoder : VideoDecoder {
             Picture p;
             p.planes = atlas_planes(atlas.data(), 1280, 480);
             p.held = late;
+            p.damage = damage;
+            p.flags = damage == Picker::Whole ? 0 : damage == Picker::Refs ? 0x30 : 2;
             sink(p);
         }
         return true;
@@ -640,6 +710,18 @@ struct Rig {
         if (view)
             packet(tag_nal(51, view), false);
         packet(start ? Bytes{0x65, 0x88, 0x80, 1} : Bytes{0x41, 0x9a, 0x20, 1}, true);
+        s.tick(now);
+    }
+    /* One as a G05's camera unit sends all of them: the parameter sets, the tag, and an I picture that is no IDR one. */
+    void own(uint8_t view, bool tag = true)
+    {
+        ts += 3000;
+        now += 33;
+        packet({0x67, 0x42, 0xc0, 0x1e, 0xd9, 0x00, 0xa0, 0x3d, 0xa1}, false);
+        packet({0x68, 0xce, 0x3c, 0x80}, false);
+        if (tag)
+            packet(tag_nal(51, view), false);
+        packet({0x41, 0x88, 0x84, 1}, true);
         s.tick(now);
     }
     static Show side(Camera c, int x = 286)
@@ -722,6 +804,88 @@ void cameras_in_turn()
     const int n = r.screen.shows;
     for (uint8_t v : {1, 2, 5, 6, 9, 10, 0, 77}) r.unit(v);
     EQUAL(r.screen.shows, n);
+}
+
+void every_picture_by_itself()
+{
+    Rig r;
+    for (int i = 0; i < 5; i++) r.own(3);
+    r.s.show(Rig::side(Camera::Left), r.now);
+    r.own(3);
+    EQUAL(r.screen.shows, 1);                          /* with the very next one, and nothing but it decoded */
+    EQUAL(r.dec.fed, 1);
+    CHECK(r.s.stats().alone && r.s.stats().sets);
+    for (int i = 0; i < 9; i++) r.own(3);
+    EQUAL(r.screen.shows, 10);
+    EQUAL((int)r.s.stats().doubtful, 0);
+    r.s.show(Rig::side(Camera::Right), r.now);         /* the camera unit takes a moment to change over */
+    for (int i = 0; i < 3; i++) r.own(3);
+    CHECK(!r.screen.on);
+    r.own(4);
+    CHECK(r.screen.on);                                /* its first one counts */
+    EQUAL(r.screen.shows, 11);
+    for (int i = 0; i < 20; i++) r.own(i % 2 ? 7 : 8); /* both in turn, and two in one picture */
+    EQUAL(r.screen.shows, 21);
+    for (int i = 0; i < 20; i++) r.own(i % 2 ? 9 : 10);
+    EQUAL(r.screen.shows, 21);
+    /* packets lost: that one is gone, and only that one */
+    r.s.show(Rig::side(Camera::Right), r.now);
+    r.own(4);
+    const int n = r.screen.shows;
+    r.seq++;
+    r.own(4);
+    EQUAL(r.screen.shows, n);
+    r.own(4);
+    EQUAL(r.screen.shows, n + 1);
+    r.own(4, false);                                   /* (the sender left it out: whose picture it is, nothing says) */
+    EQUAL(r.screen.shows, n + 1);
+    r.own(4);
+    EQUAL(r.screen.shows, n + 2);
+    /* P pictures after it: they need an IDR one before them */
+    r.s.show(Rig::side(Camera::Right), r.now);
+    for (int i = 0; i < 20; i++) r.unit(4);
+    EQUAL(r.screen.shows, n + 2);
+    EQUAL(std::string(r.s.stats().why), std::string("something missing since the last whole start"));
+    CHECK(!r.s.stats().alone);
+    r.s.show(Rig::side(Camera::Right), r.now);
+    r.own(4);
+    EQUAL(r.screen.shows, n + 3);
+    /* what a decoder may say with no IDR picture before: nothing to one that refers to no other */
+    r.dec.damage = Picker::Refs;
+    r.own(4);
+    EQUAL(r.screen.shows, n + 4);
+    EQUAL(r.s.stats().flags, 0x30u);
+    r.dec.damage = Picker::Damaged;
+    r.own(4);
+    EQUAL(r.screen.shows, n + 4);
+    EQUAL(std::string(r.s.stats().why), std::string("the decoder says it is damaged"));
+    r.dec.damage = Picker::Whole;
+    r.own(4);
+    EQUAL(r.screen.shows, n + 5);
+    /* a slice that is no I slice among them: it does refer to others */
+    r.ts += 3000;
+    r.packet({0x67, 0x42, 0xc0, 0x1e, 0xd9, 0x00, 0xa0, 0x3d, 0xa1}, false);
+    r.packet({0x68, 0xce, 0x3c, 0x80}, false);
+    r.packet(tag_nal(51, 4), false);
+    r.packet({0x41, 0x88, 0x84, 1}, false);
+    r.packet({0x41, 0x46, 0x80, 1}, true);             /* first_mb 1, slice_type 5: P */
+    EQUAL(r.screen.shows, n + 5);
+    /* without its parameter sets: not after a loss, for they may have been others */
+    Rig q;
+    q.own(3);
+    q.s.show(Rig::side(Camera::Left), q.now);
+    q.own(3);
+    EQUAL(q.screen.shows, 1);
+    q.ts += 3000;
+    q.seq++;
+    q.packet(tag_nal(51, 3), false);
+    q.packet({0x41, 0x88, 0x84, 1}, true);
+    q.ts += 3000;
+    q.packet(tag_nal(51, 3), false);
+    q.packet({0x41, 0x88, 0x84, 1}, true);
+    EQUAL(q.screen.shows, 1);
+    q.own(3);
+    EQUAL(q.screen.shows, 2);
 }
 
 void goes_when_it_should()
@@ -1044,6 +1208,7 @@ int main()
                 {"a picture at once is its unit's", picker_exact},
                 {"a late picture counts only when every unit it could be from agrees", picker_late},
                 {"after damage nothing, until a whole start", picker_damaged},
+                {"a picture that refers to no other counts by itself", picker_alone},
                 {"which part of which camera", parts},
                 {"cutting, turning over, levels, the frame line", cuts},
                 {"soft edges and round corners", soft_edges},
@@ -1053,6 +1218,7 @@ int main()
                 {"the picture lies on the cluster as asked", lies_as_asked},
                 {"only the asked side, at once, decoding only then", shows_only_the_asked_side},
                 {"both cameras in turn in one stream", cameras_in_turn},
+                {"every picture by itself, and never an IDR one", every_picture_by_itself},
                 {"an old picture, a gone app, a stopped stream", goes_when_it_should},
                 {"a late decoder, lost packets", late_decoder_and_losses},
                 {"which start counts after a loss", which_start_counts_after_a_loss},

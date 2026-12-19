@@ -1,7 +1,7 @@
 {
   "id": "szs-sidecam",
   "kind": "tool",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "GPL-3.0-or-later",
   "title": "Obraz z bocznych kamer",
   "description": "Część aplikacji Martwe pole działająca w tle: bierze obraz bocznej kamery i rysuje go na mapie zegarów, dopóki aplikacja o to prosi. Włącza się razem z aplikacją.",

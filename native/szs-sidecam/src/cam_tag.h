@@ -14,8 +14,9 @@
  *   [19]  the picture: 1, 5 front  2, 6 rear  3, 7 left side  4, 8 right side
  *         9, 10 two cameras in one picture  0 none
  *
- * Read from how released programs treat the stream (NOTICE), not yet from a
- * recording of this car. Anything else - another UUID, another application,
+ * Read from how released programs treat the stream (NOTICE). Recordings of a
+ * G05 have 3 and 4 alone when asked for, else 9 (front and rear) and 10 (left
+ * and right) in turn. Anything else - another UUID, another application,
  * another number - is no camera: such a picture is never shown. */
 #ifndef SIDECAM_CAM_TAG_H
 #define SIDECAM_CAM_TAG_H

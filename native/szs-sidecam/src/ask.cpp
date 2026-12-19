@@ -268,12 +268,12 @@ std::string state_line(const Sidecam::Stats &s, const Report &r)
     const std::string size = s.w ? std::to_string(s.w) + "x" + std::to_string(s.h) : "";
     snprintf(b, sizeof b,
              "{\"v\":1,\"version\":\"%s\",\"state\":{\"packets\":%llu,\"units\":%llu,\"gaps\":%llu,\"thrown\":%llu,\"sets\":%s,"
-             "\"decoded\":%llu,\"pictures\":%llu,"
+             "\"alone\":%s,\"decoded\":%llu,\"damage\":%u,\"pictures\":%llu,"
              "\"doubtful\":%llu,\"shown\":%s,\"fps\":%.1f,\"tag\":\"%02x%02x%02x%02x\",\"camera\":\"%s\",\"size\":\"%s\",\"keyMs\":%lld,"
              "\"firstMs\":%lld,\"decoder\":\"%s\",\"doubt\":\"%s\"",
              r.version, (unsigned long long)s.packets, (unsigned long long)s.units, (unsigned long long)s.gaps,
-             (unsigned long long)s.thrown, s.sets ? "true" : "false",
-             (unsigned long long)s.decoded, (unsigned long long)s.shown, (unsigned long long)s.doubtful, r.shown ? "true" : "false", r.fps,
+             (unsigned long long)s.thrown, s.sets ? "true" : "false", s.alone ? "true" : "false",
+             (unsigned long long)s.decoded, s.flags, (unsigned long long)s.shown, (unsigned long long)s.doubtful, r.shown ? "true" : "false", r.fps,
              s.tag.raw[0], s.tag.raw[1], s.tag.raw[2], s.tag.raw[3], name_of(s.tag.camera), size.c_str(), (long long)s.start_every_ms,
              (long long)s.first_ms, r.decoder, s.why);
     std::string out = b;

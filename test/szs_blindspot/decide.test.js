@@ -40,19 +40,26 @@ module.exports = [
         assert.strictEqual(brief(d.step(at({ holdMs: 0, turn: 'left' }), 4000)), 'left turn');
         assert.strictEqual(brief(d.step(at({ holdMs: 0 }), 4001)), 'null idle');
     }],
-    ['hazard lights, R, switched off: gone at once, also when only held', () => {
-        ['both hazard', 'R reverse', 'off off'].forEach((x) => {
+    ['hazard lights, leaving D, switched off: gone at once, also when only held', () => {
+        ['both hazard', 'R reverse', 'P gear', 'N gear', 'off off'].forEach((x) => {
             const d = createDecider(cfg), k = x.split(' ');
             d.step(at({ turn: 'left' }), 0);
-            const i = k[0] === 'both' ? { turn: 'both' } : k[0] === 'R' ? { stage: 'R', turn: 'left' } : { active: false, turn: 'left' };
+            const i = k[0] === 'both' ? { turn: 'both' } : /^[PRN]$/.test(k[0]) ? { stage: k[0], turn: 'left' } : { active: false, turn: 'left' };
             assert.strictEqual(brief(d.step(at(i), 100)), 'null ' + k[1]);
             assert.strictEqual(brief(d.step(at(), 200)), 'null idle', 'not held on after ' + x);
         });
     }],
-    ['in P as in D: signalling before pulling out; a gear or speed the car does not send stops nothing', () => {
+    ['only in D: nothing in P, N, R or before the car told its gear; D selected with the signal on shows at once', () => {
         const d = createDecider(cfg);
-        assert.strictEqual(brief(d.step(at({ stage: 'P', speed: 0, turn: 'left' }), 0)), 'left turn');
-        assert.strictEqual(brief(createDecider(cfg).step(at({ stage: undefined, speed: undefined, turn: 'right', minSpeed: 30 }), 0)), 'right turn');
+        [['P', 'gear'], ['N', 'gear'], ['R', 'reverse'], [undefined, 'gear']].forEach((g, i) => {
+            assert.strictEqual(brief(d.step(at({ stage: g[0], speed: 0, turn: 'left' }), i * 100)), 'null ' + g[1]);
+            assert.strictEqual(brief(d.step(at({ stage: g[0], speed: 40, turn: 'right' }), i * 100 + 50)), 'null ' + g[1], 'nor rolling');
+        });
+        assert.strictEqual(brief(d.step(at({ speed: 0, turn: 'left' }), 500)), 'left turn', 'standing in D');
+        assert.strictEqual(brief(d.step(at({ stage: 'P', speed: 0 }), 600)), 'null gear');
+        assert.strictEqual(brief(d.step(at({ speed: 0 }), 700)), 'null idle', 'not held on over P');
+        // a speed the car does not send stops nothing
+        assert.strictEqual(brief(createDecider(cfg).step(at({ speed: undefined, turn: 'right', minSpeed: 30 }), 0)), 'right turn');
     }],
     ['the stalk pushed all the way: the picture for as long as the signal flashes, then the moment after it, as after a tap', () => {
         const N = 'activeFunctionIndicateDirection', flash = (v) => turnOf({ [N]: v });
@@ -98,19 +105,20 @@ module.exports = [
         d.test('right', 0);
         let r = d.step(at(still), 10);
         assert.deepStrictEqual([r.side, r.why, r.test], ['right', 'test', true]);
-        assert.strictEqual(brief(d.step(at(still), cfg.testMs + 1)), 'null idle');
+        assert.strictEqual(brief(d.step(at(still), cfg.testMs + 1)), 'null gear');
         d.test('left', 0);
         assert.strictEqual(d.test('left', 5), null);
-        assert.strictEqual(brief(d.step(at(still), 10)), 'null idle');
+        assert.strictEqual(brief(d.step(at(still), 10)), 'null gear');
         d.test('left', 0); d.test('right', 5);
         assert.strictEqual(brief(d.step(at(still), 10)), 'right test');
+        assert.strictEqual(brief(d.step(at(Object.assign({ turn: 'left' }, still)), 15)), 'right test', 'a signal in P shows nothing itself');
         assert.strictEqual(brief(d.step(at({ stage: 'D', speed: 3, turn: 'left' }), 20)), 'left turn');
-        assert.strictEqual(brief(d.step(at(still), 3000)), 'null idle');
+        assert.strictEqual(brief(d.step(at(still), 3000)), 'null gear');
         d.test('left', 0);
         assert.strictEqual(brief(d.step(at({ stage: 'D', speed: 12 }), 10)), 'null idle', 'driving off ends it');
         d.test('left', 0);
         assert.strictEqual(brief(d.step(at({ stage: 'R', speed: 0 }), 10)), 'null reverse');
-        assert.strictEqual(brief(d.step(at(still), 20)), 'null idle');
+        assert.strictEqual(brief(d.step(at(still), 20)), 'null gear');
         d.test('left', 0);
         r = d.step(at({ active: false, stage: 'P', speed: 0 }), 10);
         assert.strictEqual(brief(r), 'left test', 'works while switched off');

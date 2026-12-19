@@ -5,7 +5,7 @@
  *
  *   turn.js      the turn signal (body controller)
  *   drive.js     the speed and the selector's position
- *   decide.js    which side to show now, or none (hazards, R, the lowest speed, the hold after the signal)
+ *   decide.js    which side to show now, or none (only in D; hazards, the lowest speed, the hold after the signal)
  *   camera.js    the camera unit asked for that side and given back, over camsvc.js; never over a parking view
  *   link.js      the video program (native/szs-sidecam): receives the stream, draws the side on the cluster
  *   view.js      where on the map, and which part of the camera's picture
@@ -42,9 +42,13 @@ mgu.run({
             const dir = ctx.dataDir || null, memoFile = dir ? path.join(dir, 'camera.json') : null;
             let memo = null;
             try { if (memoFile && fs.existsSync(memoFile)) memo = JSON.parse(fs.readFileSync(memoFile, 'utf8')); } catch (e) { log.warn('camera.json not read: ' + e.message); }
+            // a client and a view left over are this app's only until the head unit starts again: then the numbers are given anew
+            let boot = null;
+            try { boot = fs.readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim(); } catch (e) { /* not on the head unit */ }
+            if (memo && (memo.boot || null) !== boot) memo = { way: memo.way };
             const saveMemo = (m) => {
                 if (!memoFile) return;
-                try { fs.writeFileSync(memoFile + '.tmp', JSON.stringify(m)); fs.renameSync(memoFile + '.tmp', memoFile); } catch (e) { log.warn('camera.json not saved: ' + e.message); }
+                try { fs.writeFileSync(memoFile + '.tmp', JSON.stringify(Object.assign({ boot }, m))); fs.renameSync(memoFile + '.tmp', memoFile); } catch (e) { log.warn('camera.json not saved: ' + e.message); }
             };
             const get = (k) => settings.get(k);
 
@@ -74,7 +78,7 @@ mgu.run({
                 const t = Date.now(), d = drive.get();
                 const at = { active: get('active') !== false, turn, stage: d.stage, speed: d.speed, minSpeed: Number(get('minSpeed')) || 0, holdMs: (Number(get('hold')) || 0) * 1000 };
                 now0 = decide.step(at, t);
-                const driving = d.stage !== undefined ? d.stage !== 'P' : typeof d.speed === 'number' && d.speed > 0;
+                const driving = d.stage === 'D';
                 const on = at.active || now0.test;
                 // without the video program there is nothing to show: the camera unit is left alone
                 const up = link.up();

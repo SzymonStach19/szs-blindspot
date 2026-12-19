@@ -139,6 +139,24 @@ module.exports = [
         await shows(() => h.ctx.settings.set('active', false), () => h.ctx.settings.set('active', true));
         await h.end();
     }],
+    ['only in D: a signal in P asks for nothing and shows nothing, and D shows it at once; leaving D takes it away', async () => {
+        const h = await boot({ settings: { hold: '5' } });
+        h.gear = (v) => h.handlers[VI].DataPowerTrain2({ statusGearSelectionDrive: v });      // as this car sends it
+        h.gear('INITIALISIERUNG'); h.speed(0); h.signal('DAUERBLINKEN_LINKS');
+        await wait(300);
+        assert.strictEqual(h.model.now.why, 'gear', 'no gear told yet');
+        h.gear('P');
+        await wait(300);
+        assert.deepStrictEqual(h.calls, [], 'the camera unit is left alone');
+        assert.ok(!h.ops().some((x) => /show/.test(x)));
+        for (const out of ['N', 'R', 'P', 'NP']) {
+            h.gear('_1');
+            await until(() => h.ops().pop() === 'show left', 'show in D');
+            h.gear(out);
+            await until(() => h.ops().pop() === 'hide', 'hide in ' + out);
+        }
+        await h.end();
+    }],
     ['the test on the page, the cut and the mirror setting reach the program', async () => {
         const h = await boot({ settings: { active: false } });
         h.stage('P'); h.speed(0);

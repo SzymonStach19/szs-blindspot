@@ -21,6 +21,9 @@
  *  - nothing is asked before a state was read, nor over a parking view, a crash recording or another app's view;
  *  - an ask may be dropped (the unit is still starting): asked again every askEveryMs, askTries times, then the other way,
  *    then a pause of refusedMs;
+ *  - a client may have stopped counting without a word (seen on a G05: attached as the parking view came on, its asks did
+ *    nothing for 39 s, and a new client's the first one did): after askAnew asks in vain, and after a parking view or a crash
+ *    recording, the client is let go and attached anew;
  *  - the last view stays for keepMs after the picture went (the next signal is quicker), then the state from before the
  *    first ask is asked back; parked (ready false for parkedMs) or stopped: given back and the client detached;
  *  - what this app asked is kept in the memo: after a crash the view and the client left over are known as its own and
@@ -56,6 +59,7 @@ function createCamera(o) {
     const calling = { client: false, view: false };   // attach / detach, and a view asked for: one of each at a time
     let way = memo.way === 'xview' ? 'xview' : 'icam', tries = 0, other = false, askedAt = -Infinity, refusedAt = -Infinity;
     let aim = null, aimAt = 0, side = null, sideAt = 0, tookMs = null, wantedAt = -Infinity, readyAt = -Infinity, backAt = 0, readAt = -Infinity;
+    let anew = false, anewAt = -Infinity, doubt = false;       // attached anew for this aim; when; the client may not count any more
     let phase = 'idle', stale = memo.cookie === undefined ? null : memo.cookie, over = false;
 
     const keep = () => { if (o.onMemo) o.onMemo({ way, mine: mine.slice(), cookie }); };
@@ -74,6 +78,7 @@ function createCamera(o) {
     };
     const usable = (w) => kind(S[w]) === 'free' && (w === 'icam' ? cookie !== null && svc.icam.ready() : svc.xview.ready());
     const taken = () => ['parking', 'crash', 'other'].filter((k) => kind(S.icam) === k || kind(S.xview) === k)[0] || null;
+    const bmw = () => { const k = taken(); return k === 'parking' || k === 'crash'; };
     const shown = (side) => (side ? gives(S.icam, side) || gives(S.xview, side) : [S.icam, S.xview].some((s) => isRec(s) && s.view === BOTH));
 
     function attach(now) {
@@ -82,7 +87,7 @@ function createCamera(o) {
         call('client', 'attach', () => svc.icam.attach()).then((c) => {
             if (c === undefined || c === null) return undefined;
             if (over) return svc.icam.detach(c).catch(() => {});
-            cookie = c; log.info('camera: attached'); keep();
+            cookie = c; doubt = bmw(); log.info('camera: attached'); keep();
             return undefined;
         });
     }
@@ -93,10 +98,12 @@ function createCamera(o) {
     function ask(now) {
         if (calling.view || now - askedAt < cfg.askEveryMs) return;
         const w2 = way === 'icam' ? 'xview' : 'icam';
+        if (!usable(way) && now - anewAt < cfg.anewMs) { phase = 'asking'; return; }
         if (!usable(way)) {
             // this way is not there (yet): the other one when it is, after a moment for the camera unit to start
             if (usable(w2) && now - aimAt >= cfg.askEveryMs * 2) { way = w2; tries = 0; } else { phase = 'starting'; return; }
         }
+        if (way === 'icam' && tries >= cfg.askAnew && !anew) { anew = true; phase = 'asking'; renew(now, 'asked ' + tries + ' times in vain'); return; }
         if (tries >= cfg.askTries) {
             tries = 0;
             if (other || !usable(w2)) {
@@ -109,7 +116,14 @@ function createCamera(o) {
         if (!mine.length) before = S[way] && { app: S[way].app, mode: S[way].mode, view: S[way].view };
         if (mine.indexOf(aim) < 0) { mine.push(aim); keep(); }
         tries++; askedAt = now; phase = 'asking';
+        log.info('camera: view ' + aim + ' asked (' + way + ', ' + tries + ')');
         send({ app: APPS.DR_ACTIVE, mode: MOSAIC, view: aim });
+    }
+    /** The client let go; the next tick attaches a new one when the camera is in use. */
+    function renew(now, why) {
+        log.info('camera: attached anew: ' + why);
+        doubt = false; anewAt = now; askedAt = attachAt = -Infinity;
+        detach();
     }
     /** Not wanted any more: the state from before asked back; still ours after backMs: the client let go. */
     function giveBack(now) {
@@ -136,6 +150,7 @@ function createCamera(o) {
             if (!s) return;
             if (textOf(s) !== textOf(S[which])) log.info('camera: ' + which + ' ' + textOf(S[which]) + ' -> ' + textOf(s));
             S[which] = s;
+            if (cookie !== null && bmw()) doubt = true;
         },
         tick(want, now) {
             if (over) return phase;
@@ -147,8 +162,9 @@ function createCamera(o) {
             const inUse = !!want.ready || !!want.side;
             if (inUse) readyAt = now;
             const next = want.side ? (want.always ? BOTH : VIEW[want.side]) : want.always && want.ready ? BOTH : null;
-            if (next !== aim) { aim = next; aimAt = now; tries = 0; other = false; refusedAt = -Infinity; askedAt = -Infinity; }
+            if (next !== aim) { aim = next; aimAt = now; tries = 0; other = false; anew = false; refusedAt = -Infinity; askedAt = -Infinity; }
             if ((want.side || null) !== side) { side = want.side || null; sideAt = now; tookMs = null; }
+            if (doubt && cookie !== null && !calling.client && !calling.view && !bmw()) renew(now, 'a BMW view was on');
             if (inUse) attach(now);
             if ((aim !== null || mine.length) && now - readAt >= (phase === 'asking' ? cfg.askEveryMs / 2 : cfg.stateEveryMs)) { readAt = now; svc.read(); }
 
@@ -168,7 +184,7 @@ function createCamera(o) {
                     log.info('camera: ' + (side || 'both sides') + ' on after ' + tookMs + ' ms (' + (mine.length ? way : 'another app\'s view') + ')');
                     if (mine.length && memo.way !== way) { memo.way = way; keep(); }
                 }
-                tries = 0; other = false; phase = 'on';
+                tries = 0; other = false; anew = false; phase = 'on';
             } else if (by) { phase = by; tries = 0; }
             else if (!svc.icam.ready() && !svc.xview.ready()) phase = 'none';
             else if (!S.icam && !S.xview) phase = 'starting';

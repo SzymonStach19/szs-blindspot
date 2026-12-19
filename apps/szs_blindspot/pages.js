@@ -199,7 +199,7 @@ function button(cv, x, y, w, h, what, key, run, off, end) {
     if (!off && cv.target) cv.target(x, y, w, h, run, key, 14);
 }
 const TEXTS = {
-    cam: { idle: ['czeka na jazdę', 'dim'], ready: ['gotowa', 'ok'], kept: ['gotowa', 'ok'], starting: ['uruchamia się', 'warn'], asking: ['włącza się', 'warn'],
+    cam: { idle: ['czeka na jazdę na D', 'dim'], ready: ['gotowa', 'ok'], kept: ['gotowa', 'ok'], starting: ['uruchamia się', 'warn'], asking: ['włącza się', 'warn'],
         on: ['działa', 'ok'], parking: ['zajęta: widok parkowania BMW', 'warn'], crash: ['zajęta: nagranie BMW', 'warn'], other: ['zajęta, może przez Turn View', 'warn'],
         refused: ['auto nie dało obrazu z boku', 'bad'], none: ['brak usługi kamer w aucie', 'bad'] },
     // what the video program says is wrong (its state's `fault`): the line it belongs to, and the words
@@ -225,7 +225,8 @@ function works(m) {
     out.push(['Kamera', c[0] + (cam.phase === 'on' && typeof cam.tookMs === 'number' ? ' (po ' + (cam.tookMs / 1000).toFixed(1).replace('.', ',') + ' s)' : ''), c[1]]);
     out.push(['Obraz'].concat(!m.program ? ['brak programu wideo w aucie', 'bad'] : m.now.side ? video(m, st) : ['gotowy', 'ok']));
     out.push(['Zegary'].concat(!m.program ? ['-', 'dim'] : st.map === 'shown' ? ['obraz na zegarach', 'ok'] : st.map === 'blocked' ? ['ustaw środek zegarów na mapę', 'warn']
-        : st.map === 'waiting' ? ['przyjmują obraz', 'warn'] : m.now.side ? ['czekają na obraz', 'warn'] : ['czekają na kierunkowskaz', 'dim']));
+        : st.map === 'waiting' ? ['przyjmują obraz', 'warn'] : m.now.side ? ['czekają na obraz', 'warn']
+            : m.stage === 'D' ? ['czekają na kierunkowskaz', 'dim'] : [m.stage ? 'obraz tylko w jeździe na D' : 'auto jeszcze nie podało biegu', 'dim']));
     const f = TEXTS.fault[st.fault];
     if (f && m.program) out[f[0]] = [out[f[0]][0], f[1], 'bad'];
     return out;
