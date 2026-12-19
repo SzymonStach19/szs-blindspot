@@ -78,18 +78,19 @@ module.exports = [
         assert.notStrictEqual(drawn({ now: left, state: there, mirror: false }), picture);
         assert.notStrictEqual(drawn({ now: left, state: there, view: { zoom: 150, across: 20, down: 50 } }), picture);
     }],
-    ['the drawn picture takes all of the map\'s place, dimmer on both sides, where the numbers are', () => {
+    ['the drawn picture takes all of the map\'s place, both fading toward the sides, where the numbers are', () => {
         const left = { side: 'left', why: 'turn', test: false }, there = { shown: true, size: '1280x480', fps: 30, map: 'shown' };
         const page = (x) => { const cv = new Canvas(1600, 520); P.draw(cv, theme, model(x)); return cv.d; };
         const light = (d, x, y) => d[(y * 1600 + x) * 4] + d[(y * 1600 + x) * 4 + 1] + d[(y * 1600 + x) * 4 + 2];
         const map = page({ speed: undefined }), picture = page({ speed: undefined, now: left, state: there });
-        // from the one gauge's face to the other's, in rows without a number or a line: the sky, the road; black above and below
-        for (let x = 262; x < 660; x++) {
+        // between the numbers, in rows without a line: the sky, the road; black above and below, and at the gauges' faces
+        [262, 685].forEach((x) => [map, picture].forEach((d, i) => assert.ok(light(d, x, 160) < 90, ['map', 'picture'][i] + ' at ' + x + ': ' + light(d, x, 160))));
+        for (let x = 345; x < 600; x++) {
             [160, 300].forEach((y) => [map, picture].forEach((d, i) => assert.ok(light(d, x, y) > 40, ['map', 'picture'][i] + ' at ' + x + ',' + y + ': ' + light(d, x, y))));
-            if (x > 290 && x < 630) [122, 360].forEach((y) => [map, picture].forEach((d, i) => assert.ok(light(d, x, y) < 60, ['map', 'picture'][i] + ' at ' + x + ',' + y + ': ' + light(d, x, y))));
+            [122, 360].forEach((y) => [map, picture].forEach((d, i) => assert.ok(light(d, x, y) < 60, ['map', 'picture'][i] + ' at ' + x + ',' + y + ': ' + light(d, x, y))));
         }
         const sky = (x) => light(picture, x, 160);
-        assert.ok(sky(300) < sky(460) * 0.75 && sky(640) < sky(460) * 0.75, [sky(300), sky(460), sky(640)].join());
+        assert.ok(sky(280) < sky(460) * 0.9 && sky(650) < sky(460) * 0.9, [sky(280), sky(460), sky(650)].join());
         // the frame on the page is the part that is shown: the whole height, and as wide as the map is
         const S = require(path.join(A, 'shot')), f = S.frameOf({ zoom: 100, across: 0, down: 50 }, cfg.map.w / cfg.map.h);
         assert.deepStrictEqual([f.x, f.y, f.h, Math.round(f.w * 1280)], [0, 0, 1, 1088]);

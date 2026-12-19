@@ -123,12 +123,10 @@ module.exports = [
         r = d.step(at({ active: false, stage: 'P', speed: 0 }), 10);
         assert.strictEqual(brief(r), 'left test', 'works while switched off');
     }],
-    ['the picture\'s place: the whole map, its sizes as the video layer takes them; the clear part and the lit columns on it', () => {
-        const m = cfg.map, c = m.clear, l = m.lit;
+    ['the picture\'s place: the whole map, its sizes as the video layer takes them', () => {
+        const m = cfg.map;
         assert.deepStrictEqual([m.w, m.h], [1088, 480]);
         assert.strictEqual(m.w % 4, 0); assert.strictEqual(m.h % 2, 0);
-        assert.ok(c.x >= 0 && c.y >= 0 && c.x + c.w <= m.w && c.y + c.h <= m.h);
-        assert.ok(l.x >= c.x && l.x + l.w <= c.x + c.w, 'nothing bright under the numbers');
     }],
     ['the cut: steps, their ends, kept over a restart; a broken file is the defaults', () => {
         const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'szs-blindspot-')), file = path.join(dir, 'view.json'), log = { warn() {} };

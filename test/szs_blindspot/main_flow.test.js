@@ -84,7 +84,7 @@ module.exports = [
         await until(() => h.ops().indexOf('show left') > 0, 'show left');
         const show = h.got.filter((m) => m.op === 'show')[0];
         assert.deepStrictEqual(show.box, { x: 0, y: 0, w: 1088, h: 480 }, 'the whole map');
-        assert.deepStrictEqual([show.clear, show.lit], [{ x: 286, y: 72, w: 504, h: 368 }, { x: 300, w: 400 }]);
+        assert.strictEqual(show.lit, undefined, 'the cluster fades the sides itself');
         assert.deepStrictEqual([show.mirror, show.zoom, show.across, show.down, show.lease], [true, 100, 0, 50, 1500]);
         await until(() => h.state.perspective === 3, 'the left camera asked');
         await until(() => h.model.cam.phase === 'on', 'on');

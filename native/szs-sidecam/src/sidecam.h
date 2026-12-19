@@ -51,7 +51,6 @@ struct Box {
 struct Show {
     Camera camera = Camera::None;    /* Left or Right */
     Box box;
-    Part clear;                      /* the part of the box that BMW's numbers leave free: the arrow is in it; w 0: all of it */
     Look look;
     Cut cut;
     int64_t lease_ms = 1500;

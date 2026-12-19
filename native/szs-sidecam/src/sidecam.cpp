@@ -239,12 +239,6 @@ void Sidecam::picture(const VideoDecoder::Picture &p)
     if (!part_of(p.planes.w, p.planes.h, want_.box.w, want_.box.h, want_.camera, want_.cut, &part))
         return;
     cutter_.cut(p.planes, part, want_.cut.mirror, limited_, want_.box.w, want_.box.h, want_.look, &atlas_);
-    Part clear = want_.clear;
-    if (!clear.w) {
-        clear.w = want_.box.w;
-        clear.h = want_.box.h;
-    }
-    mark(&atlas_, want_.box.w, want_.box.h, clear, want_.camera);
     screen_.show(want_.box, &atlas_);
     if (stats_.first_ms < 0)
         stats_.first_ms = now_ - asked_ms_;

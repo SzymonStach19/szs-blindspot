@@ -10,8 +10,6 @@ camsvc.js    unit behaves on cars (it starts for some seconds and drops asks mea
              ways works) were learned by reading the published Drive Recorder and Turn View apps of
              https://github.com/IterioDev/car-apps (PolyForm Strict License 1.0.0). Only such facts about BMW's interface
              were taken. No code of those apps is here: the files are written anew.
-config.js    the part of the cluster's map that the gauges leave clear (504 x 368 at 286, 72): the notes of waze-on-cluster
-             (native/waze-on-cluster/patch/PATCH.md) in https://github.com/robertnisipeanu/idrive-apps.
 
 The video program that draws the picture is a program of its own, under another licence (GPL-3.0-or-later): see
 native/szs-sidecam/NOTICE. The app only talks to it over a socket.

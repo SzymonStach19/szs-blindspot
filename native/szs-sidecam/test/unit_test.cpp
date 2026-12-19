@@ -413,10 +413,10 @@ void soft_edges()
             if (x == 0 || y == 0)
                 CHECK(at(x, y) <= 1);                                  /* black at the edge: none to be seen on the dark map */
             const uint32_t ex = std::min(x, w - 1 - x), ey = std::min(y, h - 1 - y);
-            if (ex >= 38 && ey >= 38 && (ex >= 74 || ey >= 74))
+            if (ex >= 24 && ey >= 24 && (ex >= 74 || ey >= 74))
                 EQUAL(at(x, y), 200);                                  /* the middle as it was */
             if (x && y)
-                CHECK(abs(at(x, y) - at(x - 1, y)) <= 9 && abs(at(x, y) - at(x, y - 1)) <= 9);     /* no line anywhere */
+                CHECK(abs(at(x, y) - at(x - 1, y)) <= 14 && abs(at(x, y) - at(x, y - 1)) <= 14);   /* no line anywhere */
         }
     CHECK(at(20, 20) == 0 && at(20, 184) > 90 && at(252, 20) > 90);        /* the corners are round */
     for (uint32_t y = 0; y < h / 2; y++)
@@ -431,8 +431,8 @@ void soft_edges()
 Look numbers()
 {
     Look l;
-    l.lit = 300;
-    l.lit_w = 400;
+    l.lit = 270;
+    l.lit_w = 548;
     return l;
 }
 
@@ -453,21 +453,21 @@ void sides_under_the_numbers()
     auto at = [&](const Bytes &a, uint32_t x, uint32_t y) { return (int)a[(size_t)y * w + x]; };
     auto u = [&](const Bytes &a, uint32_t x, uint32_t y) { return (int)a[(size_t)(h + y) * w + x]; };
     const int dim = (200 * (int)Look::kDim + 128) >> 8;
-    EQUAL(dim, 68);                                        /* a third of it is left */
+    EQUAL(dim, 113);                                       /* more than half of it is left */
     for (uint32_t x = 0; x < w; x++) {
         const int v = at(hard, x, 240);
-        if (x >= 300 && x < 700)
+        if (x >= 270 && x < 818)
             EQUAL(v, 200);                                 /* as it came, between the numbers */
-        if (x < 130 || x >= 870)
+        if (x < 40 || x >= 1048)
             CHECK(abs(v - dim) <= 1);                      /* the numbers stand on these */
         if (x)
             CHECK(abs(v - at(hard, x - 1, 240)) <= 3);     /* smoothly there: no line */
-        if (x && x < 300)
+        if (x && x < 270)
             CHECK(v >= at(hard, x - 1, 240));
-        if (x > 700)
+        if (x > 818)
             CHECK(v <= at(hard, x - 1, 240));
-        if (x < 300)
-            EQUAL(v, at(hard, 999 - x, 240));              /* both sides alike */
+        if (x < 270)
+            EQUAL(v, at(hard, 1087 - x, 240));             /* both sides alike */
         EQUAL(at(hard, x, 0), v);                          /* the same from top to bottom */
         EQUAL(at(hard, x, h - 1), v);
     }
@@ -484,82 +484,13 @@ void sides_under_the_numbers()
             EQUAL(u(out, x, y), u(out, w / 2 + x, y));     /* U and V alike */
     /* the colour goes with it: toward grey, not toward green */
     const int grey = 128 + (200 - 128) * (int)Look::kDim / 256;
-    CHECK(u(out, 250, 120) == 200 && abs(u(out, 40, 120) - grey) <= 1 && abs(u(out, 490, 120) - grey) <= 1);
+    CHECK(u(hard, 250, 120) == 200 && abs(u(hard, 10, 120) - grey) <= 1 && abs(u(hard, 533, 120) - grey) <= 1);
     /* a new look of the same size is seen at once, and the one before comes back as it was */
     Bytes again;
     cut(Look(), &again);
     CHECK(again == soft);
     cut(numbers(), &again);
     CHECK(again == out);
-}
-
-void marks()
-{
-    const uint32_t w = 504, h = 368;
-    const Bytes was(atlas_bytes(w, h), 200);
-    Bytes l = was, r = was;
-    Part all;
-    all.w = w; all.h = h;
-    mark(&l, w, h, all, Camera::Left);
-    mark(&r, w, h, all, Camera::Right);
-    auto at = [&](const Bytes &a, uint32_t x, uint32_t y) { return (int)a[(size_t)y * w + x]; };
-    EQUAL(at(l, 44, 44), 153);                         /* the arrow */
-    CHECK(at(l, 28, 44) == 153 && at(l, 60, 44) == 153);       /* from its tip to its end */
-    CHECK(at(l, 36, 36) == 153 && at(l, 56, 33) < 110);        /* its head toward the left edge, the shade round its shaft */
-    EQUAL((int)l[(size_t)(h + 22) * w + 22], 103);     /* green */
-    EQUAL((int)l[(size_t)(h + 22) * w + w / 2 + 22], 64);
-    size_t touched = 0;
-    for (uint32_t y = 0; y < h; y++)
-        for (uint32_t x = 0; x < w; x++) {
-            EQUAL(at(l, x, y), at(r, w - 1 - x, y));   /* the right one is the left one turned over */
-            if (x < 8 || x >= 80 || y < 8 || y >= 80)
-                EQUAL(at(l, x, y), 200);               /* and nothing beside it changes */
-            else
-                touched += at(l, x, y) != 200;
-            if (x < 24 && y < 88 && x)                 /* the shade has no rim */
-                CHECK(abs(at(l, x, y) - at(l, x - 1, y)) <= 9);
-        }
-    CHECK(touched > 3000);
-    for (uint32_t y = h; y < h + h / 2; y++)
-        for (uint32_t x = 0; x < w / 2; x++) {
-            EQUAL(at(l, x, y), at(r, w / 2 - 1 - x, y));
-            EQUAL(at(l, w / 2 + x, y), at(r, w - 1 - x, y));
-        }
-    /* on the whole map it is the same arrow, in the corner of the part that the numbers leave free */
-    const uint32_t W = 1088, H = 480;
-    Part clear;
-    clear.x = 286; clear.y = 72; clear.w = w; clear.h = h;
-    for (const Camera side : {Camera::Left, Camera::Right}) {
-        Bytes a(atlas_bytes(W, H), 200);
-        const Bytes &own = side == Camera::Left ? l : r;
-        mark(&a, W, H, clear, side);
-        for (uint32_t y = 0; y < H; y++)
-            for (uint32_t x = 0; x < W; x++) {
-                const bool in = x >= 286 && x < 286 + w && y >= 72 && y < 72 + h;
-                EQUAL((int)a[(size_t)y * W + x], in ? at(own, x - 286, y - 72) : 200);
-            }
-        for (uint32_t y = 0; y < H / 2; y++)
-            for (uint32_t x = 0; x < W / 2; x++) {
-                const bool in = x >= 143 && x < 143 + w / 2 && y >= 36 && y < 36 + h / 2;
-                EQUAL((int)a[(size_t)(H + y) * W + x], in ? at(own, x - 143, h + y - 36) : 200);
-                EQUAL((int)a[(size_t)(H + y) * W + W / 2 + x], in ? at(own, w / 2 + x - 143, h + y - 36) : 200);
-            }
-    }
-    /* none in a part too small for it, and never outside the picture */
-    Bytes small(atlas_bytes(64, 70), 200);
-    all.w = 64; all.h = 70;
-    mark(&small, 64, 70, all, Camera::Left);
-    CHECK(small == Bytes(atlas_bytes(64, 70), 200));
-    Bytes map(atlas_bytes(W, H), 200);
-    for (const Camera side : {Camera::Left, Camera::Right}) {
-        Part out = clear;
-        out.x = W - w + 2;
-        mark(&map, W, H, out, side);
-        out = clear;
-        out.y = H - h + 2;
-        mark(&map, W, H, out, side);
-    }
-    CHECK(map == Bytes(atlas_bytes(W, H), 200));
 }
 
 void asks()
@@ -571,25 +502,19 @@ void asks()
     CHECK(a.op == Ask::Show && a.show.camera == Camera::Left && !a.show.cut.mirror);
     EQUAL(a.show.cut.zoom, 130u); EQUAL(a.show.cut.across, 10u); EQUAL(a.show.cut.down, 40u);
     EQUAL(a.show.box.x, 286); EQUAL(a.show.box.w, 336u); EQUAL(a.show.lease_ms, (int64_t)1500);
-    CHECK(a.show.clear.w == 0 && a.show.look == Look());                    /* not said: all of the box, all of it bright */
+    CHECK(a.show.look == Look());                                          /* not said: all of it bright */
     /* the whole map, and where BMW's numbers are on it */
     const std::string whole = "{\"op\":\"show\",\"camera\":\"right\",\"box\":{\"x\":0,\"y\":0,\"w\":1088,\"h\":480}";
-    a = parse_ask(whole + ",\"clear\":{\"x\":286,\"y\":72,\"w\":504,\"h\":368},\"lit\":{\"x\":300,\"w\":400}}", &err);
+    a = parse_ask(whole + ",\"lit\":{\"x\":270,\"w\":548}}", &err);
     EQUAL(err, std::string());
     CHECK(a.op == Ask::Show && a.show.camera == Camera::Right && a.show.box == (Box{0, 0, 1088, 480}));
-    CHECK(a.show.clear.x == 286 && a.show.clear.y == 72 && a.show.clear.w == 504 && a.show.clear.h == 368);
     CHECK(a.show.look == numbers() && a.show.look.soft);
-    /* said on the map, kept from the box's corner; the arrow's place on even samples */
+    /* said on the map, kept from the box's corner */
     const std::string in = "{\"op\":\"show\",\"camera\":\"left\",\"box\":{\"x\":100,\"y\":40,\"w\":800,\"h\":400}";
-    a = parse_ask(in + ",\"clear\":{\"x\":287,\"y\":73,\"w\":505,\"h\":367},\"lit\":{\"x\":300,\"w\":600}}", &err);
+    a = parse_ask(in + ",\"lit\":{\"x\":300,\"w\":600}}", &err);
     EQUAL(err, std::string());
-    CHECK(a.show.clear.x == 186 && a.show.clear.y == 32 && a.show.clear.w == 504 && a.show.clear.h == 366);
     CHECK(a.show.look.lit == 200 && a.show.look.lit_w == 600);
-    for (const char *part : {"\"clear\":{\"x\":99,\"y\":40,\"w\":300,\"h\":200}", "\"clear\":{\"x\":100,\"y\":39,\"w\":300,\"h\":200}",
-                             "\"clear\":{\"x\":700,\"y\":40,\"w\":201,\"h\":200}", "\"clear\":{\"x\":100,\"y\":40,\"w\":300,\"h\":401}",
-                             "\"clear\":{\"x\":100,\"y\":40,\"w\":0,\"h\":200}", "\"clear\":{\"x\":100,\"y\":40,\"w\":300}", "\"clear\":7",
-                             "\"clear\":{\"w\":300,\"h\":200}", "\"clear\":{\"x\":\"100\",\"y\":40,\"w\":300,\"h\":200}",
-                             "\"lit\":{\"x\":99,\"w\":100}", "\"lit\":{\"x\":500,\"w\":401}", "\"lit\":{\"x\":500,\"w\":0}", "\"lit\":{\"x\":500,\"w\":-3}",
+    for (const char *part : {"\"lit\":{\"x\":99,\"w\":100}", "\"lit\":{\"x\":500,\"w\":401}", "\"lit\":{\"x\":500,\"w\":0}", "\"lit\":{\"x\":500,\"w\":-3}",
                              "\"lit\":{\"x\":500}", "\"lit\":{\"w\":100}", "\"lit\":true"}) {
         CHECK(parse_ask(in + "," + part + "}", &err).op == Ask::None);
         CHECK(err.find("is not in the box") != std::string::npos);
@@ -739,7 +664,6 @@ void lies_as_asked()
     Show w;
     w.camera = Camera::Left;
     w.box = Box{0, 0, 1088, 480};
-    w.clear.x = 286; w.clear.y = 72; w.clear.w = 504; w.clear.h = 368;
     w.look = numbers();
     r.s.show(w, r.now);
     r.unit(3, true);
@@ -747,22 +671,18 @@ void lies_as_asked()
     auto at = [&](uint32_t x, uint32_t y) { return (int)r.screen.last[(size_t)y * 1088 + x]; };
     const int grey = (90 - 16) * 255 / 219;                        /* the camera's own, in the cluster's levels */
     EQUAL(at(500, 240), grey);
-    CHECK(abs(at(100, 240) - grey * (int)Look::kDim / 256) <= 1 && abs(at(980, 240) - grey * (int)Look::kDim / 256) <= 1);
-    EQUAL(at(330, 116), 153);                                      /* the arrow, by the left number */
-    CHECK(at(745, 116) != 153 && at(44, 44) < grey);
+    CHECK(abs(at(35, 240) - grey * (int)Look::kDim / 256) <= 1 && abs(at(1052, 240) - grey * (int)Look::kDim / 256) <= 1);
     w.camera = Camera::Right;
     r.s.show(w, r.now);
     r.unit(4, true);
     r.unit(4);                                                     /* the start's own could still be the left one's last */
     EQUAL(r.screen.shows, 2);
-    CHECK(at(745, 116) == 153 && at(330, 116) != 153);
-    /* a place not said: the box's own corner, nothing dimmed */
-    w.clear = Part();
+    /* nothing said of what stays bright: nothing dimmed */
     w.look = Look();
     r.s.show(w, r.now);
     CHECK(r.screen.on);                                            /* the same place: no need to take it away */
     r.unit(4);
-    CHECK(at(1088 - 44, 44) == 153 && at(745, 116) == grey && at(100, 240) == grey && at(980, 240) == grey);
+    CHECK(at(745, 116) == grey && at(100, 240) == grey && at(980, 240) == grey);
 }
 
 void shows_only_the_asked_side()
@@ -1213,7 +1133,6 @@ int main()
                 {"cutting, turning over, levels, the frame line", cuts},
                 {"soft edges and round corners", soft_edges},
                 {"the sides dimmed under BMW's numbers", sides_under_the_numbers},
-                {"the arrow that says which side", marks},
                 {"the app's asks, and what is none", asks},
                 {"the picture lies on the cluster as asked", lies_as_asked},
                 {"only the asked side, at once, decoding only then", shows_only_the_asked_side},

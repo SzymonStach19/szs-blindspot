@@ -25,7 +25,7 @@ module.exports = !fs.existsSync(PROGRAM) ? (console.log('(the video program is n
             { env: Object.assign({}, process.env, { FAKE_AVB: at('bus.sock') }), stdio: 'ignore' });
         const ended = new Promise((res) => child.on('exit', (code) => res(code)));
         const l = createLink({ cfg: Object.assign({}, cfg, { socket: at('app.sock'), retryMs: 50 }), log: quiet, guard, app: 'szs_blindspot' });
-        const left = { camera: 'left', box: { x: 0, y: 0, w: cfg.map.w, h: cfg.map.h }, clear: cfg.map.clear, lit: cfg.map.lit, zoom: 130, across: 10, down: 40, mirror: true };
+        const left = { camera: 'left', box: { x: 0, y: 0, w: cfg.map.w, h: cfg.map.h }, zoom: 130, across: 10, down: 40, mirror: true };
         let show = null;
         const run = setInterval(() => l.tick(show, Date.now()), 50);
         try {

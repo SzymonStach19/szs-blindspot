@@ -30,7 +30,7 @@ const { createView } = require('./view');
 
 const LIGHT = 'de.bmw.body.Light';
 const TICK_MS = 200;              // the lease, the asks, the holds; a signal or R acts at once
-const PLACE = { box: { x: 0, y: 0, w: cfg.map.w, h: cfg.map.h }, clear: cfg.map.clear, lit: cfg.map.lit };       // the whole map
+const PLACE = { box: { x: 0, y: 0, w: cfg.map.w, h: cfg.map.h } };       // the whole map
 
 mgu.run({
     async start(ctx) {

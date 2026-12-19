@@ -5,15 +5,13 @@
  *
  *   {"op":"hello","v":1,"app":"szs_blindspot"}
  *   {"op":"show","camera":"left","lease":1500,"box":{"x":0,"y":0,"w":1088,"h":480},
- *    "clear":{"x":286,"y":72,"w":504,"h":368},"lit":{"x":300,"w":400},
- *    "zoom":100,"across":0,"down":50,"mirror":true}
+ *    "lit":{"x":270,"w":548},"zoom":100,"across":0,"down":50,"mirror":true}
  *   {"op":"hide"}
  *   {"op":"sample","secs":6}          the stream as it comes into a file: a check made by hand, not the app's
  *
- * box, clear and lit are places on the cluster's map area: where the picture
- * lies; the part of it that BMW's numbers leave free, where the turn arrow
- * goes; and the columns that stay as bright as they came (cut.h, Look).
- * Without clear it is the whole box, without lit all of it stays.
+ * box and lit are places on the cluster's map area: where the picture lies,
+ * and the columns that stay as bright as they came (cut.h, Look). Without
+ * lit all of it stays.
  *
  * Nothing it gets is trusted: a line that is not such an object, a camera
  * that is not a side, a box outside the map area, or a part outside the box

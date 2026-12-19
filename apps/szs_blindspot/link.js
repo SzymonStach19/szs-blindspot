@@ -5,9 +5,8 @@
  *
  * One JSON object per line on a unix socket.
  *   app -> program: { op: 'hello', v: 1, app }
- *                   { op: 'show', camera: 'left' | 'right', lease, box: { x, y, w, h }, clear: { x, y, w, h }, lit: { x, w },
- *                     zoom, across, down, mirror }       where, all in the map area's pixels: the picture's box, the part of it
- *                     that BMW's numbers leave clear (the arrow is in its corner), the columns that are not dimmed
+ *                   { op: 'show', camera: 'left' | 'right', lease, box: { x, y, w, h }, zoom, across, down, mirror }
+ *                     the box in the map area's pixels; with lit: { x, w } the picture is dimmed beside these columns
  *                   { op: 'hide' }
  *   program -> app: { v: 1, version, state: { ... } }, of which the page uses
  *                     shown (a picture of the asked side is on the cluster), fps, size ('1280x480'), packets, camera (the

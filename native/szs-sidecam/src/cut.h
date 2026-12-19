@@ -56,15 +56,9 @@ struct Look {
      * them. BMW's numbers stand on what lies beside them: within kDimOver
      * columns it goes down to kDim / 256. lit_w 0: all of it stays. */
     uint32_t lit = 0, lit_w = 0;
-    static const unsigned kDim = 87, kDimOver = 170;
+    static const unsigned kDim = 144, kDimOver = 230;
     bool operator==(const Look &o) const { return soft == o.soft && lit == o.lit && lit_w == o.lit_w; }
 };
-
-/* A green turn arrow on a soft shade, in the upper corner at this side's end
- * of a part of a cut picture (w x h), the one that BMW's numbers leave free:
- * the picture lies at the same place for both sides, so the place does not say
- * which one it shows. None in a very small part. */
-void mark(std::vector<uint8_t> *atlas, uint32_t w, uint32_t h, const Part &clear, Camera side);
 
 /* Cuts and scales; kept between frames so that its tables and buffers are
  * made once. */

@@ -15,7 +15,7 @@ It is written and tested on a computer. **It has not run in a car yet.** The las
 | which camera a unit is from: the tag the camera unit writes into the stream | `src/cam_tag.*` |
 | the head unit's hardware decoder | `car/decoder.*`, over `vendor/waze-on-cluster/decoder_msdk.*` |
 | which camera a *decoded* picture is from, or that it is not to be shown | `src/picker.*` |
-| the part of the picture that goes into the box, scaled and turned over, its soft edges, its sides dimmed under BMW's numbers, and the arrow for the side | `src/cut.*` |
+| the part of the picture that goes into the box, scaled and turned over, its soft edges and its sides dimmed when asked for | `src/cut.*` |
 | all of it together: the ask and its lease, when to decode, when to take the picture away | `src/sidecam.*` |
 | the picture and the black ground under it on the cluster, coming and going softly, through `cluster-render` | `car/screen.*` |
 | the app's asks and the state it gets back, one JSON object per line on a unix socket | `src/ask.*`, `car/port.*` |

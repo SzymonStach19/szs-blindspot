@@ -186,7 +186,7 @@ void Cutter::plane(const uint8_t *src, size_t pitch, const Axis &ax, const Axis 
 }
 
 /* The distance to a rectangle with round corners, smoothed: nothing is left at
- * its edge, all of it a tenth of the box further in. Then what is beside the
+ * its edge, all of it a sixteenth of the box further in. Then what is beside the
  * lit columns. */
 void Cutter::Fade::make(uint32_t w_, uint32_t h_, unsigned step, const Look &look_)
 {
@@ -207,7 +207,7 @@ void Cutter::Fade::make(uint32_t w_, uint32_t h_, unsigned step, const Look &loo
     from.assign(h, w);
     to.assign(h, w);
     const double half_w = w * step / 2.0, half_h = h * step / 2.0, size = 2 * std::min(half_w, half_h);
-    const double soft = size / 10, round = size / 5;
+    const double soft = size / 16, round = size / 5;
     for (uint32_t y = 0; y < h; y++)
         for (uint32_t x = 0; x < w; x++) {
             const double qx = std::fabs((x + 0.5) * step - half_w) - (half_w - round);
@@ -258,73 +258,6 @@ void Cutter::cut(const Planes &in, const Part &part, bool mirror, bool limited, 
     fy_.lay(y, out_w, 0);
     fc_.lay(u, out_w, 128);
     fc_.lay(v, out_w, 128);
-}
-
-namespace {
-
-/* The mark for the left side, for the levels and, half as wide, for the
- * colours: how dark the shade is (of 255) and how much of each sample the
- * arrow covers (of 16). */
-struct Shapes {
-    static const uint32_t kSize = 72;
-    uint8_t shade[kSize * kSize], arrow[kSize * kSize];
-    uint8_t shade_c[kSize * kSize / 4], arrow_c[kSize * kSize / 4];
-    Shapes()
-    {
-        make(kSize, shade, arrow);
-        make(kSize / 2, shade_c, arrow_c);
-    }
-    static void make(uint32_t n, uint8_t *s, uint8_t *a)
-    {
-        const double step = (double)kSize / n, mid = kSize / 2.0;
-        for (uint32_t y = 0; y < n; y++)
-            for (uint32_t x = 0; x < n; x++) {
-                /* darkest under the arrow, nothing at the rim */
-                const double far = std::hypot((x + 0.5) * step - mid, (y + 0.5) * step - mid) / mid;
-                const double t = std::min(1.0, std::max(0.0, (1 - far) / 0.65));
-                s[y * n + x] = (uint8_t)(160 * t * t * (3 - 2 * t) + 0.5);
-                unsigned in = 0;
-                for (int k = 0; k < 16; k++) {
-                    /* u goes to the left, where the arrow points, v away from its middle line */
-                    const double u = mid - (x + (k % 4 + 0.5) / 4) * step, v = std::fabs((y + (k / 4 + 0.5) / 4) * step - mid);
-                    in += u >= 0 ? v <= (18.5 - u) * 0.85 : u >= -17.5 && v <= 5.6;
-                }
-                a[y * n + x] = (uint8_t)in;
-            }
-    }
-};
-
-/* The picture goes toward `dark` under the shade, and the arrow lies over
- * that. */
-uint8_t lay(uint8_t was, int shade, int arrow, int dark, int green)
-{
-    const int under = was + (dark - was) * shade / 255;
-    return (uint8_t)(under + (green - under) * arrow / 16);
-}
-
-}  // namespace
-
-void mark(std::vector<uint8_t> *atlas, uint32_t w, uint32_t h, const Part &clear, Camera side)
-{
-    static const Shapes s;
-    const uint32_t n = Shapes::kSize, edge = 8;
-    if (clear.w < 200 || clear.h < 100 || clear.x + clear.w > w || clear.y + clear.h > h || atlas->size() < atlas_bytes(w, h))
-        return;
-    const bool left = side == Camera::Left;
-    const uint32_t x0 = clear.x + (left ? edge : clear.w - edge - n), y0 = clear.y + edge;
-    uint8_t *y = atlas->data(), *u = y + (size_t)w * h, *v = u + w / 2;
-    for (uint32_t r = 0; r < n; r++)
-        for (uint32_t k = 0; k < n; k++) {
-            const size_t m = (size_t)r * n + (left ? k : n - 1 - k);
-            uint8_t *p = y + (size_t)(y0 + r) * w + x0 + k;
-            *p = lay(*p, s.shade[m], s.arrow[m], 0, 153);
-        }
-    for (uint32_t r = 0; r < n / 2; r++)
-        for (uint32_t k = 0; k < n / 2; k++) {
-            const size_t m = (size_t)r * (n / 2) + (left ? k : n / 2 - 1 - k), at = (size_t)(y0 / 2 + r) * w + x0 / 2 + k;
-            u[at] = lay(u[at], s.shade_c[m], s.arrow_c[m], 128, 103);
-            v[at] = lay(v[at], s.shade_c[m], s.arrow_c[m], 128, 64);
-        }
 }
 
 }  // namespace sidecam

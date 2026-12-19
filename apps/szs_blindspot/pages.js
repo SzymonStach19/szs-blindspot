@@ -121,7 +121,7 @@ function map(cv, x, y, w, h) {
  * the edge inward, each one wider, lie over each other: side by side they would leave fine lines.
  */
 function soften(cv, x, y, w, h) {
-    const r = h / 5, n = 12, step = h / 10 / n, arc = 6;
+    const r = h / 5, n = 12, step = h / 16 / n, arc = 6;
     const clear = (i) => { const t = i / n; return t * t * (3 - 2 * t); };       // what of the picture is seen i steps from its edge
     for (let i = 0; i < n; i++) cv.strokeRoundRect(x - 1, y - 1, w + 2, h + 2, r + 1, 1 + (i + 1) * step, alpha('#000000', 1 - clear(i) / clear(i + 1)));
     // what is outside the round corners, and nothing beside the picture; its very edge last, where it ends between two pixels
@@ -131,16 +131,24 @@ function soften(cv, x, y, w, h) {
     });
     cv.strokeRoundRect(x - 1, y - 1, w + 2, h + 2, 0, 2.5, '#000000');
 }
-/** Dimmer beside the lit columns, where BMW's numbers stand on the picture, as native/szs-sidecam does it (Look in cut.h). */
-function dimSides(cv, x, y, w, h, area) {
-    const k = w / area.w, low = 0.34, over = 170, wide = 3;
-    const light = (u) => { const t = Math.max(0, 1 - Math.max(area.lit.x - u, u - area.lit.x - area.lit.w, 0) / over); return low + (1 - low) * t * t * (3 - 2 * t); };
-    const end = Math.ceil(x + w) + 1;
-    for (let l = Math.floor(x) - 1, r = l; l < end; l = r) {          // neighbours alike in one piece, all on whole pixels: no fine lines
-        const dark = (px) => alpha('#000000', 1 - light((px + wide / 2 - x) / k)), c = dark(l);
-        while (r < end && dark(r) === c) r = Math.min(end, r + wide);
-        if (!/00$/.test(c)) cv.fillRect(l, Math.floor(y) - 1, r - l, Math.ceil(h) + 2, c);
-    }
+/**
+ * The cluster's own fade of its map area toward both sides, where BMW's numbers stand: along an arc, widest a little below the
+ * middle. Where half of the light is left, in the map's pixels, as measured on photos of a G05 with BMW's map on: `side` at the row
+ * `mid`, `top` and `low` further in at the upper and the lower end. The same over a picture of ours.
+ */
+const ARC = { mid: 270, left: { side: 205, top: 95, low: 58 }, right: { side: 911, top: -74, low: -58 } }, OUT = 132, IN = 68;
+function fadeSides(cv, x, y, w, h, area) {
+    const k = w / area.w, n = 16, rows = 12, seen = (i) => { const t = (i + 0.5) / n; return i < n ? t * t * (3 - 2 * t) : 1; };
+    const ys = []; for (let i = 0; i <= rows; i++) ys.push(Math.round(y - 1 + (h + 2) * i / rows));
+    // each step lies over all that is further out: side by side they would leave fine lines
+    [['left', 1, Math.floor(x) - 1], ['right', -1, Math.ceil(x + w) + 1]].forEach((q) => {
+        const c = ARC[q[0]];
+        const at = (yy, i) => { const r = (yy - y) / k - ARC.mid, f = r < 0 ? r / ARC.mid : r / (area.h - ARC.mid); return x + (c.side + (r < 0 ? c.top : c.low) * f * f + q[1] * ((i + 1) / n * (OUT + IN) - OUT)) * k; };
+        for (let i = n - 1; i >= 0; i--) {
+            const dark = alpha('#000000', 1 - seen(i) / seen(i + 1));
+            for (let j = 0; j < rows; j++) cv.quad([[q[2], ys[j]], [at(ys[j], i), ys[j]], [at(ys[j + 1], i), ys[j + 1]], [q[2], ys[j + 1]]], dark);
+        }
+    });
 }
 /** The picture is on the cluster, not only asked for. */
 const there = (m) => !!(m.now.side && m.program && m.state && m.state.shown && m.state.map === 'shown');
@@ -148,13 +156,9 @@ function cluster(cv, x, y, w, h, m) {
     const s = w / PANEL.w, X = (v) => x + (v - PANEL.x) * s, Y = (v) => y + (v - PANEL.y) * s;
     cv.roundRect(x, y, w, h, 18, '#000000');
     const area = m.cfg.map, k = MAP_AT.k * s, b = { x: X(MAP_AT.x), y: Y(MAP_AT.y), w: area.w * k, h: area.h * k }, now = there(m) ? m.now.side : null;
-    if (now) { S.shot(cv, b, { side: now, mirror: m.mirror, cut: m.view }); dimSides(cv, b.x, b.y, b.w, b.h, area); } else map(cv, b.x, b.y, b.w, b.h);
+    if (now) { S.shot(cv, b, { side: now, mirror: m.mirror, cut: m.view }); } else map(cv, b.x, b.y, b.w, b.h);
+    fadeSides(cv, b.x, b.y, b.w, b.h, area);
     soften(cv, b.x, b.y, b.w, b.h);
-    if (now) {                    // in the corner of the part between the numbers, on a shade of its own
-        const cl = area.clear, a = 24, ax = b.x + (now === 'left' ? cl.x + 44 : cl.x + cl.w - 44) * k, ay = b.y + (cl.y + 44) * k;
-        for (let i = 10; i > 0; i--) cv.circle(ax, ay, a * (0.35 + i * 0.05), '#00000016');
-        arrow(cv, ax - a / 2, ay - a / 2, a, now, C.turn);
-    }
     const left = (p) => [X(p[0]), Y(p[1])], right = (p) => left(turned(p)), speed = typeof m.speed === 'number' ? m.speed : null;
     face(cv, left); face(cv, right);
     gauge(cv, left, s * 2, speed ? partOf(speed) : 0);

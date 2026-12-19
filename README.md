@@ -1,12 +1,11 @@
 # Martwe pole (`szs_blindspot`)
 
 A blind-spot view on the instrument cluster for iDrive 7 (MGU), written for the X5 xDrive45e (G05). Switch the turn
-signal on, and the side camera of that side takes the place of the map on the cluster, with a green arrow at the side you
-are signalling to, much like the blind-spot view in a Kia.
+signal on, and the side camera of that side takes the place of the map on the cluster, much like the blind-spot view in a
+Kia.
 
-> **One car so far, standing still.** In a G05 the camera unit gave both side cameras, and version 0.1.0 showed nothing of
-> them. Version 0.2.0 is made for what that car sends and shows every picture of its recordings on a computer. It has not
-> been in a car yet ([Status](#status)). The first time, try it standing still, with the two buttons on the app's page.
+> **One car so far.** In a G05 (X5 xDrive45e) both side cameras show on the cluster, with the signal in D and from the app's
+> page, seen standing still ([Status](#status)). The first time, try it standing still, with the two buttons on the page.
 
 ![The app's page while the left camera shows](docs/2-lewa.png)
 
@@ -16,16 +15,16 @@ are signalling to, much like the blind-spot view in a Kia.
 
 - **Only in D** (S and the manual gears count as D), standing at a light too. In P, N and R a signal shows nothing. If it is
   already on when you select D, the picture comes at once.
-- **Signal on:** the left or the right camera covers the map, with a green arrow in the corner at its side. Signalling to
+- **Signal on:** the left or the right camera covers the map. Signalling to
   the other side changes the picture over at once.
 - **A tap or all the way:** a short tap of the stalk (three flashes) shows the picture while it flashes. With the stalk
   pushed all the way the picture stays for as long as the signal is on, without a break.
 - **Signal off:** the picture stays for 2 more seconds (0 to 5 in Settings), then the map is back.
 - **Like a mirror:** the picture is turned over the way a mirror shows it. This can be switched off.
 - **On the whole map:** the picture takes the very place that Google Maps, Waze and Apple Maps have on the cluster, with
-  soft edges and round corners. BMW's speed, range and drive mode lie over its two sides as they do over the map, so the
-  picture is dimmed there. If the rear is at the end of the pictures where we take it to be, what comes from behind comes
-  into view at one of these sides: under the range and the drive mode on the left camera, under the speed on the right one.
+  soft edges and round corners. BMW's speed, range and drive mode lie over its two sides as they do over the map, and the
+  cluster fades the picture there the way it fades the map. What comes from behind comes into view at one of these sides:
+  under the range and the drive mode on the left camera, under the speed on the right one.
 - **Which part of the camera's picture:** zoom and position on the app's page (*Kadr*), the same for both sides. The frame
   on the page shows what goes to the cluster.
 - **Test:** *Lewa kamera* and *Prawa kamera* on the app's page show each side for 20 seconds, standing still only.
@@ -91,9 +90,9 @@ What it keeps to:
 |---|---|
 | the app: signal, rules, asking the camera unit, page, settings | written, tested against a made-up car |
 | the video program | written. The file for the head unit is tested in a Linux of its age, with the real cluster renderer and stand-ins for the camera's network and the hardware decoder |
-| the Store package | 0.1.0 installed in one G05; 0.2.0 not yet |
+| the Store package | installed and updated in one G05 |
 | the camera unit in a car | a G05 (X5 xDrive45e), standing still: each side given 0.25 to 0.4 s after the ask, over `ICAM2Proxy` |
-| the picture on the cluster | **not seen yet**: 0.1.0 waited for a start that this car's video never has; 0.2.0 shows all 1090 pictures of the asked side in three recordings from it, on a computer |
+| the picture on the cluster | both sides seen in that G05 with 0.2.0, standing still. 0.1.0 showed nothing: it waited for a start that this car's video never has |
 
 ### What a G05 sends
 
@@ -105,8 +104,6 @@ What it keeps to:
 ### What only a car can tell
 
 - whether the camera unit gives a side camera while driving as it does standing still;
-- how the head unit's own decoder takes this video: what it says about a damaged picture is in the program's state
-  (`damage`);
 - how long it takes from the signal to the picture. A unit that was off needs up to about 10 seconds to start. For that
   there is the setting *Gotowe przez całą jazdę*, which keeps both side cameras on for the whole drive;
 - how well BMW's numbers can be read over a bright picture. In a mockup of a sunny day the speed, the gear and the range

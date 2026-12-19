@@ -225,19 +225,8 @@ Ask parse_ask(const std::string &line, std::string *err)
         a.show.box.w = (uint32_t)w & ~3u;
         a.show.box.h = (uint32_t)h & ~1u;
         /* By the box from here on. */
-        const double left = a.show.box.x, top = a.show.box.y, right = left + a.show.box.w, bottom = top + a.show.box.h;
+        const double left = a.show.box.x, right = left + a.show.box.w;
         const auto there = [&](const std::string &part) { return v.count(part) || v.count(part + ".x") || v.count(part + ".w"); };
-        if (there("clear")) {
-            if (!number(v, "clear.x", left, right, &x) || !number(v, "clear.y", top, bottom, &y) || !number(v, "clear.w", 2, right - x, &w) ||
-                !number(v, "clear.h", 2, bottom - y, &h)) {
-                *err = "show: the clear part is not in the box";
-                return a;
-            }
-            a.show.clear.x = (uint32_t)(x - left) & ~1u;
-            a.show.clear.y = (uint32_t)(y - top) & ~1u;
-            a.show.clear.w = (uint32_t)w & ~1u;
-            a.show.clear.h = (uint32_t)h & ~1u;
-        }
         if (there("lit")) {
             if (!number(v, "lit.x", left, right, &x) || !number(v, "lit.w", 1, right - x, &w)) {
                 *err = "show: the lit part is not in the box";

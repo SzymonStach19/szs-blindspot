@@ -25,7 +25,7 @@ function program() {
     return p;
 }
 const cfgOf = (p) => ({ socket: p.path, leaseMs: 1500, renewMs: 400, retryMs: 3000 });
-const LEFT = { camera: 'left', box: { x: 0, y: 0, w: 1088, h: 480 }, clear: { x: 286, y: 72, w: 504, h: 368 }, lit: { x: 300, w: 400 }, zoom: 100, across: 0, down: 50, mirror: true };
+const LEFT = { camera: 'left', box: { x: 0, y: 0, w: 1088, h: 480 }, lit: { x: 270, w: 548 }, zoom: 100, across: 0, down: 50, mirror: true };
 
 module.exports = [
     ['hello, show with its lease, renewed; a change at once; hide once', async () => {

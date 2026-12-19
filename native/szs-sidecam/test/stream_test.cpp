@@ -190,12 +190,8 @@ Show wanted(bool right, bool small)
     w.box.w = small ? 64 : 1088;                    /* the whole map, as the app asks for it */
     w.box.h = small ? 70 : 480;
     if (!small) {
-        w.clear.x = 286;
-        w.clear.y = 72;
-        w.clear.w = 504;
-        w.clear.h = 368;
-        w.look.lit = 300;
-        w.look.lit_w = 400;
+        w.look.lit = 270;
+        w.look.lit_w = 548;
     }
     w.cut.across = 30;
     return w;
@@ -290,7 +286,6 @@ Sent sent_of(const Sender &tx, bool right, bool small)
             p.h = H;
             CHECK(part_of(W, H, w.box.w, w.box.h, w.camera, w.cut, &part));
             cutter.cut(p, part, w.cut.mirror, true, w.box.w, w.box.h, w.look, &atlas);
-            mark(&atlas, w.box.w, w.box.h, w.clear, w.camera);
             out[own] = hash_of(atlas);
         }
     }

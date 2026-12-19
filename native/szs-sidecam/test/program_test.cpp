@@ -152,8 +152,8 @@ struct App {
     void show(const std::string &side)
     {
         asks = "{\"op\":\"show\",\"camera\":\"" + side +
-               "\",\"lease\":1500,\"box\":{\"x\":0,\"y\":0,\"w\":1088,\"h\":480},\"clear\":{\"x\":286,\"y\":72,\"w\":504,\"h\":368},"
-               "\"lit\":{\"x\":300,\"w\":400},\"zoom\":100,\"across\":0,\"down\":50,\"mirror\":true}";
+               "\",\"lease\":1500,\"box\":{\"x\":0,\"y\":0,\"w\":1088,\"h\":480},"
+               "\"lit\":{\"x\":270,\"w\":548},\"zoom\":100,\"across\":0,\"down\":50,\"mirror\":true}";
         say(asks);
         renew_ms = clock_ms() + 400;
     }

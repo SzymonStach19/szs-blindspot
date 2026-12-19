@@ -1,8 +1,8 @@
 {
   "id": "szs_blindspot",
   "title": "Martwe pole",
-  "description": "Podczas jazdy na D, po włączeniu kierunkowskazu, obraz z bocznej kamery na zegarach, w całym miejscu mapy, z zieloną strzałką po stronie skrętu (podobnie jak w Kii). Przy lekkim dotknięciu dźwigni na czas 3 mignięć, przy wciśnięciu do końca tak długo, jak miga kierunkowskaz. Potrzebuje kamer 360 (widok z góry) i środka zegarów ustawionego na mapę. To tylko pomoc: zawsze patrz w lusterka i przez ramię",
-  "version": "0.2.0",
+  "description": "Podczas jazdy na D, po włączeniu kierunkowskazu, obraz z bocznej kamery na zegarach, w całym miejscu mapy (podobnie jak w Kii). Przy lekkim dotknięciu dźwigni na czas 3 mignięć, przy wciśnięciu do końca tak długo, jak miga kierunkowskaz. Potrzebuje kamer 360 (widok z góry) i środka zegarów ustawionego na mapę. To tylko pomoc: zawsze patrz w lusterka i przez ramię",
+  "version": "0.2.1",
   "mguAppStartType": "autostart",
   "vendor": "custom",
   "loggingId": "OABS",
