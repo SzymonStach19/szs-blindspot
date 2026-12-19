@@ -2,7 +2,7 @@
   "id": "szs_blindspot",
   "title": "Blind Spot",
   "description": "Driving in D with the turn signal on, the side camera of that side shows on the cluster in the whole place of the map (much like in a Kia): for 3 flashes after a tap of the stalk, for as long as the signal flashes with it pushed all the way. Needs the 360 cameras (view from above) and the middle of the cluster set to the map. Only an aid: always look in the mirrors and over your shoulder",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "mguAppStartType": "autostart",
   "vendor": "custom",
   "loggingId": "OABS",
